@@ -1,39 +1,47 @@
-"""Episode 1 soundtrack. Usage: sound_ep1.py TAKES_DIR OUT_WAV DATA_JS   (writes lip-sync and caption timing to DATA_JS)"""
+"""Episode 1 soundtrack: recorded CC0 effects and instruments (sfx/SOURCES.md) under the dialogue. Usage: sound_ep1.py TAKES_DIR OUT_WAV DATA_JS   (writes lip-sync and caption timing to DATA_JS)"""
 import sys, os, json, subprocess, tempfile, numpy as np, soundfile as sf
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfiltfilt, fftconvolve, resample
 takes, out, js = sys.argv[1:4]; SR, DUR, FPS = 48000, 60.0, 24; N = int(SR*DUR); rng = np.random.default_rng(11)
-fx, fxw, vo, vow = (np.zeros(N) for _ in range(4))
+vo, vow = np.zeros(N), np.zeros(N); fx, fxw, mu = (np.zeros((N,2)) for _ in range(3)); HERE = os.path.dirname(os.path.abspath(__file__))
 def T(d): return np.arange(int(d*SR))/SR
-def put(a, t, g=1, rev=0., voice=False):
-    d, w = (vo, vow) if voice else (fx, fxw); i = int(t*SR); a = a[:max(0,N-i)]; d[i:i+len(a)] += a*g*(1-rev*.4); w[i:i+len(a)] += a*g*rev
+def put(a, t, g=1, rev=0.):                                  # dialogue
+    i = int(t*SR); a = a[:max(0,N-i)]; vo[i:i+len(a)] += a*g; vow[i:i+len(a)] += a*g*rev
 def filt(a, lo=None, hi=None):
-    k = ([lo,hi],"band") if lo and hi else (lo,"high") if lo else (hi,"low"); return sosfilt(butter(2,k[0],k[1],fs=SR,output="sos"), a)
-def noise(d): return rng.standard_normal(int(d*SR))
-def fade(a, i, o): a=a.copy(); i=int(i*SR); o=int(o*SR); a[:i]*=np.linspace(0,1,i); a[len(a)-o:]*=np.linspace(1,0,o); return a
+    k = ([lo,hi],"band") if lo and hi else (lo,"high") if lo else (hi,"low"); return sosfiltfilt(butter(2,k[0],k[1],fs=SR,output="sos"), a, axis=0)
 def rb(a, p):
     with tempfile.TemporaryDirectory() as d:
         sf.write(d+"/a.wav",a,SR); subprocess.run(["ffmpeg","-v","error","-i",d+"/a.wav","-af",f"rubberband=pitch={p}:formant=shifted:pitchq=quality",d+"/b.wav"],check=True); return sf.read(d+"/b.wav")[0]
+def clip(n, a=0, d=None, rate=1, lo=None, hi=None):           # a recording, optionally cut, slowed like tape, filtered
+    x = sf.read(f"{HERE}/sfx/{n}.flac", always_2d=True)[0]; x = np.repeat(x,2,1) if x.shape[1]==1 else x[:,:2]; x = x[int(a*SR):int((a+d)*SR) if d else None].copy()
+    if rate != 1: x = np.stack([np.interp(np.arange(0,len(x)-1,rate),np.arange(len(x)),c) for c in x.T],1)
+    if lo or hi: x = filt(x,lo,hi)
+    x /= abs(x).max()+1e-9; e = min(len(x)//6,int(.05*SR)); x[-e:] *= np.linspace(1,0,e)[:,None]; q = min(len(x)//20,96); x[:q] *= np.linspace(0,1,q)[:,None]; return x
+def sfx(n, t, g=1, rev=.2, pan=0, bus=None, **k):
+    x = clip(n,**k)*g*np.array([1-max(0,pan),1+min(0,pan)]); i = int(t*SR); x = x[:max(0,N-i)]; b = fx if bus is None else bus; b[i:i+len(x)] += x*(1-rev*.4); fxw[i:i+len(x)] += x*rev
+def bed(n, t0, t1, g, points=None, bus=None, rev=0, **k):     # loops a recording with long crossfades; loudness follows points
+    x = clip(n,**k); x = x[int(.3*SR):-int(.1*SR)] if len(x) > 3*SR else x; x /= np.sqrt((x**2).mean())*8; X = min(int(1.5*SR),len(x)//3); L = int((t1-t0)*SR); y = np.zeros((L+len(x),2)); p = 0; w = np.ones(len(x)); w[:X] = np.sin(np.linspace(0,np.pi/2,X)); w[-X:] = np.cos(np.linspace(0,np.pi/2,X))
+    while p < L: y[p:p+len(x)] += x*w[:,None]; p += len(x)-X
+    y = y[:L]; q = np.arange(L)/SR+t0; e = np.interp(q,*zip(*points)) if points else np.minimum(1,np.minimum((q-t0)/.8,(t1-q)/.6)); y *= (g*e)[:,None]; i = int(t0*SR); (fx if bus is None else bus)[i:i+L] += y[:N-i]; fxw[i:i+L] += y[:N-i]*rev
 
 # line, start, gain, echo, whose lips move, caption ( *word* = highlighted, | = line break )
 CUES = [
- ("narr1",.6,.95,.06,None,"रात के बारह बजे, | हमारे गाँव में, | *मुर्दे* हाज़िरी लेते हैं।"),
- ("raju",4.5,1,.18,"ghost","“राजू…”"), ("raju_ans",5.6,.6,.35,None,"“हाज़िर हूँ!”"),
- ("narr2",6.95,.95,.06,None,"जिसने जवाब नहीं दिया, | वो *गायब* हो जाता है।"),
+ ("narr1",.7,1.05,.06,None,"रात के बारह बजे, | हमारे गाँव में, | *मुर्दे* हाज़िरी लेते हैं।"),
+ ("raju",4.55,1.15,.18,"ghost","“राजू…”"), ("raju_ans",5.6,.6,.35,None,"“हाज़िर हूँ!”"),
+ ("narr2",6.85,1.0,.06,None,"जिसने जवाब नहीं दिया, | वो *गायब* हो जाता है।"),
  ("dadi1",9.55,.95,.06,"dadi","सिर्फ़ *अपने* नाम पर बोलना। | किसी और के लिए, *कभी नहीं!*"),
- ("tara",13.5,1,.18,"ghost","“तारा…”"), ("tara_ans",14.65,.95,.08,"tara","हाज़िर हूँ!"),
- ("golu1",17.0,1,.18,"ghost","“गोलू…”"), ("wake",18.85,.95,.06,"tara","गोलू, *जल्दी उठो!*"),
- ("golu2",21.95,1.05,.18,"ghost","“गोलू…”"), ("please",26.75,.9,.06,"tara","गोलू, वो *आ रहा है!*"),
+ ("tara",13.5,1,.18,"ghost","“तारा…”"), ("tara_ans",14.75,1.1,.08,"tara","हाज़िर हूँ!"),
+ ("golu1",17.0,1,.18,"ghost","“गोलू…”"), ("wake",18.95,1.2,.06,"tara","गोलू, *जल्दी उठो!*"),
+ ("golu2",21.95,1.05,.18,"ghost","“गोलू…”"), ("please",26.85,1.2,.06,"tara","गोलू, वो *आ रहा है!*"),
  ("last",30.2,1.05,.18,"ghost","“आख़िरी बार… | *गोलू।*”"), ("present",32.95,1,.1,"tara","*हाज़िर हूँ!*"),
- ("saved",35.5,1.0,.06,"tara","वो चला गया।"), ("thanks",39.9,1.1,.14,"ghost","“धन्यवाद… *तारा।*”"),
+ ("saved",35.5,1.2,.06,"tara","वो चला गया।"), ("thanks",39.9,1.25,.14,"ghost","“धन्यवाद… *तारा।*”"),
  ("where",44.75,.95,.06,"tara","दादी, *गोलू* कहाँ है?"), ("who",47.1,.95,.08,"dadi","*कौन* गोलू, बेटा?"),
- ("didi",53.9,.95,.22,"golu","“दीदी… मैं *हाज़िर* हूँ।”")]
+ ("didi",54.1,1.25,.12,"golu","“दीदी… मैं *हाज़िर* हूँ।”")]
 nf = int(DUR*FPS)+1; lips = {"tara":np.zeros(nf),"dadi":np.zeros(nf)}; caps = []
 for n,t,g,r,who,txt in CUES:
     a, sr = sf.read(f"{takes}/{n}.wav"); assert sr == SR; d = len(a)/SR
-    if who == "ghost":                                   # deep double plus a breathy whisper, both locked to the voice
-        low = rb(a,.6); m = min(len(a),len(low)); a = a[:m]+.38*low[:m]
-        e = np.sqrt(np.maximum(0,fftconvolve(a**2,np.ones(960)/960,"same"))); a = a+.28*filt(noise(m/SR+.01)[:m],1800,6500)*e
-    put(a,t,g,r,True); caps.append([t, round(max(t+d+.35, t+1.0),2), txt, int(who in("ghost","golu")), round(d-.08,2)])
+    if who == "ghost":                                   # his own voice, close and dry, with a faint octave below it
+        low = rb(a,.5); m = min(len(a),len(low)); a = a[:m]+.13*filt(low[:m],None,900)
+    put(a,t,g,r); caps.append([t, round(max(t+d+.35, t+1.0),2), txt, int(who in("ghost","golu")), round(d-.08,2)])
     if who in lips:
         for f in range(nf):
             i=int((f/FPS-t)*SR); w=a[max(0,i-800):max(0,i+800)] if i>-800 else []
@@ -41,56 +49,54 @@ for n,t,g,r,who,txt in CUES:
 for a,b in zip(caps,caps[1:]): a[1]=min(a[1],b[0])
 open(js,"w").write("// generated by sound_ep1.py\nexport const lips = "+json.dumps({k:[round(float(x),2) for x in v] for k,v in lips.items()})+";\nexport const caps = "+json.dumps(caps,ensure_ascii=False)+";\n")
 
-def bell(f=196,d=5):
-    t=T(d); return sum(g*np.sin(2*np.pi*f*r*t+i)*np.exp(-t*k) for i,(r,g,k) in enumerate([(1,.5,.7),(2.01,.5,1.),(2.4,.35,1.3),(3.02,.3,1.8),(4.2,.22,2.6),(5.43,.15,4),(8.1,.1,8)]))
-def boom(d=2.4): t=T(d); return np.sin(2*np.pi*(33*t+4*(1-np.exp(-t*11))))*np.exp(-t*1.9)+filt(noise(d),80,900)*np.exp(-t*6)*.5
-def thunder(): t=T(3.5); return filt(noise(3.5),None,260)*(np.exp(-t*1.3)+.7*np.exp(-(t-.5)**2*9))*3
-def drip(): t=T(.18); return np.sin(2*np.pi*(900+1500*t/.18)*t)*np.exp(-t*28)
-def beat(): t=T(.35); return np.sin(2*np.pi*(38*t+1.6*(1-np.exp(-t*25))))*np.exp(-t*11)
-def drone(t0,t1,f,g,p=1.4):
-    t=T(t1-t0); a=sum(np.sin(2*np.pi*f*r*t+np.sin(2*np.pi*.3*t+r)) for r in(1,1.5,2.02,1.06,2.83))/5+.08*np.sign(np.sin(4*np.pi*f*t)); put(fade(filt(a,None,800),.3,.06)*np.linspace(.3,1,len(t))**p,t0,g,.3)
-def riser(t0,t1,g,f0=300,f1=900):
-    d=t1-t0; t=T(d); ph=2*np.pi*np.cumsum(f0*(f1/f0)**(t/d))/SR; a=sum(np.sin(ph*r+1.2*np.sin(2*np.pi*(6+r)*t)) for r in(1,1.059,1.414,1.5,2.12)); put(filt(a,200,5000)*(t/d)**2.4,t0,g,.4)
-def scratch(t,d): a=filt(noise(d),2500,8000)*(.4+.6*abs(np.sin(2*np.pi*9*T(d)))); put(fade(a,.02,.04),t,.17,.12)
-def breath(t,d,g=.12,up=True): x=T(d)/d; put(filt(noise(d),700 if up else 400,3600 if up else 2200)*np.sin(np.pi*x**(.6 if up else 1.4))**2,t,g,.05)
-def foot(t,g=.4): put(filt(noise(.16),150,1600)*np.exp(-T(.16)*24),t,g,.35)
+# ---- places: window rain at night, wind and crickets outside, a real morning
+night=[(0,.5),(1.5,1),(33.6,1),(34.5,.10),(38.3,.10),(39.5,.9),(41.9,1.3),(43.0,1.3),(43.05,0)]
+bed("rain",0,43.1,.34,night); bed("rain_roof",9.4,43.1,.16,[(9.4,0),(10,1)]+night[2:]); bed("wind",0,43.1,.20,lo=220,points=[(0,1),(9.4,1),(10.5,.35),(23,.5),(30,.9),(33.6,.6),(34.5,.25),(39,.6),(43,.8),(43.05,0)])
+bed("crickets",34.4,38.9,.07); bed("birds",43.8,50.6,.20,[(43.8,0),(44.1,1),(47.8,1),(49.6,.12),(50.6,0)]); sfx("rooster",44.0,.13,.5,-.4)
+bed("rain",52.3,60,.26,[(52.3,0),(52.8,.9),(55.7,.9),(56.4,.45),(59.4,.4),(60,0)]); bed("wind",50.4,60,.20,lo=220,points=[(50.4,0),(52.5,.9),(58,.7),(60,0)])
+# ---- events
+sfx("schoolbell",.02,.34,.5,rate=.42); sfx("schoolbell",55.75,.5,.6,rate=.40)
+sfx("thunder_crack",6.75,.5,.1); sfx("thunder_roll",15.9,.36,.1,rate=.9); sfx("thunder_crack",28.55,.95,.1,rate=.95)
+sfx("pencil",5.95,.30,.05,.2,a=.2,d=.5); sfx("scribble",6.3,.22,.05,.2,d=.35); sfx("pencil",22.85,.34,.05,.2,a=3,d=.45); sfx("scribble",33.95,.34,.05,.2,d=.55); sfx("pencil",58.55,.34,.05,a=1.1,d=.35); sfx("scribble",58.95,.34,.05,d=.4)
+steps=[(.35,.28),(1.25,.28),(1.6,.28),(2.5,.28),(4.85,.3),(6.0,.3)]                     # single footfalls, each with a little water in it
+def step(t,g,i,pan=0,rate=1,wet=.3): a,d=steps[i%6]; sfx("steps",t,g,.3,pan,a=a,d=d,rate=rate,lo=90); sfx("squelch",t+.03,g*wet,.2,pan,a=(.0,1.0,1.6,2.1,2.7,4.0)[i%6],d=.25)
+for i,t in enumerate((7.1,7.75,8.4,9.05)): step(t,.62,i,-.5+.25*i,.9)
+for i,t in enumerate((16.0,16.6)): step(t,.34,i+2,.5,.75)
+for i in range(8): step(52.8+i*.27,(.34+.05*i)*(1 if i<5 else .4),i,-.45+.12*i,1.3,.45)                       # small bare feet, coming closer
+gasp=lambda t,g,a,d,rate=1: sfx("gasps",t,g,.1,a=a,d=d,rate=rate,lo=250)
+gasp(14.1,.20,.25,.5); gasp(26.2,.30,10.5,.55); gasp(32.3,.32,15.9,.6); gasp(38.75,.36,17.75,.7); sfx("sigh",36.35,.20,.1,rate=1.12,lo=200)
+sfx("snore1",17.9,.15,.1,.3,rate=1.45); sfx("snore2",20.4,.15,.1,.3,rate=1.45); sfx("cloth",18.3,.18,.05,d=1.1); sfx("cloth",28.2,.18,.05,a=1,d=1.0)
+sfx("latch",23.7,.40,.3,.3,d=1.0); sfx("rattle",24.6,.30,.3,.3,d=.9); sfx("creak",28.95,.50,.3,.3,a=1.5,d=2.7,rate=.95); sfx("creak",24.95,.28,.3,.3,a=.1,d=1.3)
+sfx("creak",33.55,.34,.2,.2,a=3.0,d=1.1,rate=1.5); sfx("door_flat",34.24,.95,.25,.2,rate=.92)
+for i,t in enumerate((36.95,37.8,39.0,40.6,41.3)): sfx("splash_drops",t,.20+.05*i,.6,.2,a=(.0,.6,1.2,.0,.6)[i],d=.35,rate=.8)
+bed("drops",51.2,55.6,.10,rev=.4)
+# ---- score: cello, viola, violins, timpani, gong and harp
+M=dict(bus=mu,rev=.25)
+def heart(t0,t1,p,g):
+    for b in np.arange(t0,t1,p): sfx("kick_soft",b,g,.1,bus=mu,hi=170,rate=.85); sfx("kick_soft",b+.19,g*.6,.1,bus=mu,hi=170,rate=.8)
+bed("cello_D",0,9.5,.20,**M); bed("cello_C",9.3,16.8,.22,**M); bed("viola_D",13.2,16.9,.14,[(13.2,0),(15.5,1),(16.9,.3)],**M)
+for n,t,g in(("harp_D4",.9,.20),("harp_A4",2.5,.15),("harp_D2",4.25,.30),("harp_A2",9.5,.28),("harp_D4",11.6,.13),("harp_D2",13.3,.30)): sfx(n,t,g,.5,bus=mu)
+bed("cello_trem_D",16.2,23.7,.30,[(16.2,0),(17,.6),(21.5,.8),(23.4,1.2),(23.7,0)],**M); bed("violin_high",20,23.7,.07,[(20,0),(23.4,1),(23.7,0)],**M); sfx("timp_hit",16.95,.5,.3,bus=mu); sfx("gong_soft",21.7,.3,.3,bus=mu)
+bed("viola_trem_E",23.7,33.0,.32,[(23.7,.3),(28,.7),(32.7,1.3),(32.85,0),(33,0)],**M); bed("viola_trem_G",27.6,33.0,.24,[(27.6,0),(30,.6),(32.7,1.2),(32.85,0),(33,0)],**M); bed("violins_trem_B",29.4,33.0,.16,[(29.4,0),(32.7,1.3),(32.85,0),(33,0)],**M); bed("violins_trem_C",30.4,33.0,.16,[(30.4,0),(32.7,1.3),(32.85,0),(33,0)],**M)
+sfx("timp_hit",30.0,.6,.3,bus=mu); heart(16.4,28,.88,.40); heart(28,32.6,.6,.55); heart(38.6,41.8,.8,.45)
+bed("cello_D",35.2,39.0,.16,**M); sfx("harp_A4",35.7,.13,.5,bus=mu); sfx("harp_D4",37.0,.12,.5,bus=mu)       # the relief that does not last
+sfx("gong_soft",39.1,.5,.3,bus=mu); sfx("timp_roll_loud",39.0,.22,.2,bus=mu,a=.5,d=3.0); swell=[(39,0),(40.5,.35),(41.9,1.5),(42.0,0),(42.05,0)]
+for n,g in(("viola_trem_E",.32),("cello_trem_F",.18),("violins_trem_B",.22),("violins_trem_C",.22),("violin_trem_Fs",.16)): bed(n,39.0,42.05,g,swell,**M)
+sfx("cymbal_swell",39.05,.30,.2,bus=mu,a=.6,d=2.95)
+# ---- jump scare 42.0: a recorded scream and shriek, slammed door, gong and full string cluster, then dead silence
+sfx("scream",42.0,1.5,.1); sfx("scream_high",42.0,1.1,.1,d=1.05); sfx("scream",42.02,.8,.1,rate=.72,d=1.1); sfx("door_flat",42.0,.9,.1); sfx("gong",42.0,.5,.1,d=1.05); sfx("timp_hit",42.0,.9,.1,d=1.05)
+for n in("violins_trem_B","violins_trem_C","violin_trem_Fs","violin_trem_C","cello_trem_E","cello_trem_F"): sfx(n,42.0,.16,.1,d=1.05)
+# ---- morning, and the wrong note in it
+for n,t,g in(("harp_D4",43.95,.22),("harp_A4",44.45,.19),("harp_C5",44.95,.17),("harp_E5",45.45,.16),("harp_A4",46.1,.15),("harp_D4",46.7,.17)): sfx(n,t,g,.5,bus=mu)
+bed("cello_C",48.0,52.7,.34,[(48,0),(49.5,.8),(52.3,1),(52.7,.3)],**M); bed("violin_high",48.6,52.7,.10,[(48.6,0),(52.3,1),(52.7,0)],**M); sfx("gong_scrape",50.3,.36,.4,bus=mu); sfx("gong_soft",49.4,.4,.3,bus=mu); sfx("harp_D2",50.3,.32,.5,bus=mu)
+bed("cello_trem_D",52.6,56.0,.26,[(52.6,.1),(54,.35),(55.6,1.1),(55.8,0),(56,0)],**M); bed("cello_D",55.8,60,.30,[(55.8,0),(56.6,1),(59,.8),(60,0)],**M); sfx("timp_hit",56.6,.6,.3,bus=mu); sfx("gong_soft",56.6,.4,.3,bus=mu); sfx("harp_D2",57.6,.3,.5,bus=mu)
 
-# rain runs until the voice "leaves", then returns with him
-rain=filt(noise(DUR),900,7000)*.030+filt(noise(DUR),150,600)*.05; lv=np.interp(np.arange(N)/SR,[0,2,34,34.6,38.5,39.6,42.8,43.0,52.4,52.8,55.6,56],[.6,1,1.1,.12,.12,.9,1.2,0,0,.6,.6,.35]); fx+=rain*lv
-for t,f,g in((.12,196,.5),(1.9,196,.25),(55.8,185,.6),(43.05,98,.25)): put(bell(f),t,g,.6)
-for t,g in((.9,.3),(7.0,.4),(16.0,.35),(28.9,.45),(41.95,.7)): put(thunder(),t,g,.3)
-drone(0,9.4,55,.2); drone(9.4,16.6,52,.24); drone(16,23.6,49,.34); drone(23.6,32.8,46,.5); drone(38.6,42.0,43,.75,2.2); drone(47.9,52.6,52,.3); drone(52.6,55.8,44,.45)
-riser(20,23.5,.03); riser(28.2,32.85,.06,250,1100); riser(39.5,42.0,.07,300,1800)
-for b in np.arange(16.4,28,.82): put(beat(),b,.5); put(beat(),b+.2,.32)
-for b in np.arange(28,32.7,.55): put(beat(),b,.75); put(beat(),b+.17,.45)
-for b in np.arange(38.4,41.9,.5): put(beat(),b,.8); put(beat(),b+.16,.5)
-scratch(5.95,.35); scratch(6.3,.25); scratch(22.9,.3); scratch(34.0,.5)
-for t in(7.1,7.75,8.4,9.05): foot(t,.5)
-for t in(16.0,16.6): foot(t,.4)
-breath(13.0,.4); breath(14.2,.35,.14); breath(15.5,.8,.09,False); breath(26.3,.35,.14); breath(32.3,.5,.16); breath(35.0,.45,.12); breath(36.4,1.0,.10,False); breath(38.75,.5,.18)
-for t in(18.45,20.3): x=T(1); put(filt(noise(1),120,700)*(.5+.5*np.sign(np.sin(64*np.pi*x)))*np.sin(np.pi*x)**2,t,.14)
-for t in(23.8,24.05,24.2,24.9,25.03,25.5): x=T(.12); put((np.sin(2*np.pi*1900*x)+np.sin(2*np.pi*2730*x)+noise(.12)*.5)*np.exp(-x*45),t,.22,.25)
-def creak(t0,d,g): x=T(d); f=120+70*x/d+30*np.sin(2*np.pi*1.7*x)+20*rng.standard_normal(len(x)).cumsum()/900; put(filt(np.sign(np.sin(2*np.pi*np.cumsum(f)/SR)),400,2400)*np.sin(np.pi*x/d)**.6,t0,g,.35)
-creak(24.8,1.4,.09); creak(28.9,2.4,.13)
-for t in(24.0,24.7,25.4,26,27.4,29.4,30.0,31.6,36.9,37.75,39.0,40.9,41.5,52.7,53.1,53.6,54.4,55.1): put(drip(),t,.18,.6)
-put(filt(noise(.35),60,900)*np.exp(-T(.35)*14),34.25,1.0,.4)            # door slams
-put(boom(),16.95,.35,.3); put(boom(),30.0,.45,.3); put(boom(),39.15,.8,.4)
-# ---- jump scare 42.0: shriek + slam, then dead silence
-x=T(1.05); f=820+500*np.exp(-x*7)+60*np.sin(2*np.pi*31*x); ph=2*np.pi*np.cumsum(f)/SR; sh=np.tanh(2.2*sum(np.sin(ph*r) for r in(1,1.06,1.51,2.09,2.98)))*.5+filt(noise(1.05),1500,9000)*.35
-put(fade(sh,.004,.05),42.0,.62,.12); put(boom(),42.0,1.2,.1); put(fade(rb(np.tanh(sh),.5),.004,.05),42.0,.4)
-# ---- morning
-for b in(43.95,44.5,45.8,46.7):
-    for j in range(3): x=T(.09); put(np.sin(2*np.pi*(3200*x+90*np.sin(np.pi*x/.09)/8))*np.sin(np.pi*x/.09),b+j*.13,.045,.3)
-for i,h in enumerate((659,784,988,880,784,659,587,659,784)): x=T(1.2); put(np.sin(2*np.pi*h*x)*np.exp(-x*4)+.3*np.sin(6*np.pi*h*x)*np.exp(-x*9),43.95+i*.34,.075,.4)
-for t,ch in((48.0,(311,330,466)),(50.3,(277,294,415)),(51.4,(262,277,392))):
-    for h in ch: x=T(2.4); put(np.sin(2*np.pi*h*x)*np.exp(-x*1.4),t,.10,.5)
-x=T(1.6); put(filt(noise(1.6),1500,6000)*np.sin(np.pi*x/1.6)*(.5+.5*np.sin(2*np.pi*13*x)),50.4,.07,.4)  # photo dissolving
-for i in range(8): foot(52.8+i*.27,.42)
-for t in(56.6,): put(boom(),t,.4,.3)
-for t in(58.6,59.0): scratch(t,.28)
-
-duck=1-.75*np.clip(np.sqrt(np.maximum(0,fftconvolve(vo**2,np.ones(int(.22*SR))/int(.22*SR),"same")))/.07,0,1); fx*=duck; fxw*=duck
-sil=np.interp(np.arange(N)/SR,[0,43.0,43.03,43.75,43.85,60],[1,1,.04,.04,1,1]); 
-ir=rng.standard_normal(int(2.4*SR))*np.exp(-T(2.4)*2.8); ir=filt(ir,250,4500); ir/=np.sqrt((ir**2).sum()); ir2=np.roll(ir,777)*np.sign(np.sin(np.arange(len(ir))*.7)+.3)
-w=fxw+vow; s=np.stack([(fx+vo+.9*fftconvolve(w,i)[:N])*sil for i in(ir,ir2)],1); s=np.tanh(s*1.1); s/=abs(s).max()/.93; s[-int(.3*SR):]*=np.linspace(1,0,int(.3*SR))[:,None]
+# ---- mix: the score and rain lean back while someone speaks, and come up smoothly after
+lvl=np.sqrt(np.maximum(0,fftconvolve(vo**2,np.ones(int(.3*SR))/int(.3*SR),"same"))); duck=np.clip(lvl/.06,0,1); duck=fftconvolve(duck,np.hanning(int(.25*SR))/np.hanning(int(.25*SR)).sum(),"same")[:,None]
+speech=filt(mu,900,4200); mu=mu-.45*duck*speech; mu*=1-.62*duck; fx*=1-.70*duck; fxw*=1-.7*duck
+sil=np.interp(np.arange(N)/SR,[0,43.03,43.07,43.75,43.85,60],[1,1,0,0,1,1])[:,None]
+def room(d,k,lo,hi,seed): r=np.random.default_rng(seed); x=r.standard_normal((int(d*SR),2))*np.exp(-T(d)*k)[:,None]; x=filt(x,lo,hi); return x/np.sqrt((x**2).sum(0))
+hall,small=room(2.2,3.2,200,4200,3),room(.45,14,250,6500,5); dry=vo[:,None]
+s=np.stack([fx[:,c]+.8*mu[:,c]+.7*fftconvolve(fxw[:,c],hall[:,c])[:N]+dry[:,0]+.10*fftconvolve(vo,small[:,c])[:N]+.6*fftconvolve(vow,hall[:,c])[:N] for c in(0,1)],1)*sil
+s=filt(s,28); s=np.tanh(s*1.05); s/=abs(s).max()/.93; s[-int(.3*SR):]*=np.linspace(1,0,int(.3*SR))[:,None]
 sf.write(out,s,SR); print("ok",s.shape,"peak",round(float(abs(s).max()),2),"nan",bool(np.isnan(s).any()))

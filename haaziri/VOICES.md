@@ -6,5 +6,6 @@
 | Hindi teaser | Supertonic 3 (https://huggingface.co/Supertone/supertonic-3) | OpenRAIL-M |
 | English teaser | Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M) | Apache-2.0 |
 
-Music and sound effects are synthesized by the scripts in this folder. No samples are used.
+Episode 1 uses recorded effects and instruments, all CC0 (public domain); each one is listed in sfx/SOURCES.md.
+The two teasers use music and effects synthesized by the scripts in this folder.
 The caption font is Baloo 2 (SIL Open Font License).
