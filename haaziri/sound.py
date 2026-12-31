@@ -1,4 +1,4 @@
-"""Mix dialogue, synthesized music and SFX. Usage: sound.py VO_DIR OUT_WAV LIPSYNC_JS"""
+"""Mix dialogue, synthesized music and SFX. Usage: sound.py VO_DIR OUT_WAV LIPSYNC_JS [en|hi]"""
 import sys, json, numpy as np, soundfile as sf
 from scipy.signal import resample_poly, butter, sosfilt, fftconvolve
 vo, out, js = sys.argv[1:4]
@@ -23,6 +23,7 @@ def fade(a, i, o):
 CUES = [("narr",1.0,.95,.10,None),("dadi1",3.9,.9,.08,"dadi"),("golu1",8.7,.95,.75,None),
         ("wake",11.0,.9,.08,"tara"),("golu2",12.2,1.0,.75,None),("present",16.9,.95,.12,"tara"),
         ("thanks",18.1,1.0,.6,None),("where",20.9,.9,.08,"tara"),("who",22.8,.9,.10,"dadi"),("didi",25.5,.75,.7,None)]
+if sys.argv[4:] == ["hi"]: CUES[1], CUES[5] = ("dadi1",3.68,.9,.08,"dadi"), ("present",16.7,.95,.12,"tara")   # longer in Hindi
 lips = {"tara":np.zeros(int(DUR*FPS)+1),"dadi":np.zeros(int(DUR*FPS)+1)}
 for n,t,g,r,who in CUES:
     a,sr = sf.read(f"{vo}/{n}.wav"); a = resample_poly(a, SR, sr)

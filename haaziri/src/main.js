@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { person, masterji, mat, mesh, ball } from './characters.js';
-import lips from './lipsync.js';
+import lipsEn from './lipsync.en.js';
+import lipsHi from './lipsync.hi.js';
 
-const q = new URLSearchParams(location.search), W = +(q.get('w') || 1080), H = Math.round(W * 16 / 9);
+const q = new URLSearchParams(location.search), W = +(q.get('w') || 1080), H = Math.round(W * 16 / 9), HI = q.get('lang') === 'hi', lips = HI ? lipsHi : lipsEn;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -192,17 +193,17 @@ const room = (() => {
 
 // ---------- edit
 const SHOTS = [[0, 3.6, village.s, t => village.shot(t)], [3.6, 8.0, room.s, (t, u) => room.warn(t, u)], [8.0, 10.6, room.s, (t, u) => room.passing(t, u)], [10.6, 14.0, room.s, (t, u) => room.asleep(t, u)], [14.0, 16.5, room.s, (t, u) => room.door(t, u)], [16.5, 20.6, room.s, (t, u) => room.present(t, u)], [20.6, 22.3, room.s, (t, u) => room.where(t, u)], [22.3, 24.95, room.s, (t, u) => room.who(t, u)], [24.95, 26.75, room.s, (t, u) => room.steps(t, u)]];
-const CAPS = [[1.0, 3.3, 'In our village, the *dead* take attendance.'], [3.9, 5.5, 'Say it only for *yourself*.'], [5.5, 7.8, '*Never* for anyone else.'], [8.7, 10.4, '“Golu…”', 1], [11.0, 11.95, 'Golu, *wake up!*'], [12.2, 13.95, '“GOLU…”', 1], [16.85, 17.6, '“Present!”'], [18.1, 20.5, '“Thank you… *TARA*.”', 1, .9], [20.9, 22.2, 'Dadi, where’s *Golu?*'], [22.8, 24.6, '*Who* is Golu?'], [25.5, 26.7, '“Didi… *present*.”', 1]];
-const F = '"FreeSans","DejaVu Sans",sans-serif';
+const CAPS = HI ? [[1.0, 3.45, 'हमारे गाँव में, | *मुर्दे* हाज़िरी लेते हैं।'], [3.68, 5.6, 'सिर्फ़ *अपने* नाम पर बोलना।'], [5.6, 7.95, 'किसी और के लिए *कभी नहीं।*'], [8.7, 10.4, '“गोलू…”', 1], [11.0, 12.0, 'गोलू! *उठ जा!*'], [12.2, 13.95, '“गोलू…”', 1], [16.7, 17.6, '“हाज़िर!”'], [18.1, 20.5, '“धन्यवाद… *तारा।*”', 1, .9], [20.9, 22.25, 'दादी, *गोलू* कहाँ है?'], [22.8, 24.6, '*कौन* गोलू?'], [25.5, 26.7, '“दीदी… *हाज़िर।*”', 1]] : [[1.0, 3.3, 'In our village, the *dead* take attendance.'], [3.9, 5.5, 'Say it only for *yourself*.'], [5.5, 7.8, '*Never* for anyone else.'], [8.7, 10.4, '“Golu…”', 1], [11.0, 11.95, 'Golu, *wake up!*'], [12.2, 13.95, '“GOLU…”', 1], [16.85, 17.6, '“Present!”'], [18.1, 20.5, '“Thank you… *TARA*.”', 1, .9], [20.9, 22.2, 'Dadi, where’s *Golu?*'], [22.8, 24.6, '*Who* is Golu?'], [25.5, 26.7, '“Didi… *present*.”', 1]];
+const F = HI ? '"Baloo",sans-serif' : '"FreeSans","DejaVu Sans",sans-serif';
 function caption(t) {
   const c = CAPS.find(c => t >= c[0] && t < c[1]); if (!c) return; const px = W * .066, k = 1 + .12 * (1 - cl((t - c[0]) / .12)); cx.save(); cx.font = `bold ${px}px ${F}`; cx.lineJoin = 'round';
   const words = c[2].split(' '); const lines = [[]]; let w = 0, hot = false; const sp = px * .3;
-  for (const r of words) { const st = r.replace(/[“”"]/g, '').startsWith('*'); if (st) hot = true; const s = r.replaceAll('*', ''), ww = cx.measureText(s).width; if (w + ww > W * .78) { lines.push([]); w = 0; } lines.at(-1).push({ s, ww, hot }); w += ww + sp; if (/\*[.,!?…”]*$/.test(r)) hot = false; }
+  for (const r of words) { if (r === '|') { lines.push([]); w = 0; continue; } const st = r.replace(/[“”"]/g, '').startsWith('*'); if (st) hot = true; const s = r.replaceAll('*', ''), ww = cx.measureText(s).width; if (w + ww > W * .78) { lines.push([]); w = 0; } lines.at(-1).push({ s, ww, hot }); w += ww + sp; if (/\*[.,!?…”।]*$/.test(r)) hot = false; }
   cx.translate(W / 2, H * (c[4] || .765)); cx.scale(k, k); lines.forEach((l, i) => { let x = -(l.reduce((a, b) => a + b.ww, 0) + sp * (l.length - 1)) / 2; const y = (i - (lines.length - 1) / 2) * px * 1.2; for (const o of l) { cx.strokeStyle = 'rgba(4,8,16,.92)'; cx.lineWidth = px * .2; cx.strokeText(o.s, x, y); cx.fillStyle = c[3] ? '#a9e2ff' : o.hot ? '#ffd23f' : '#fff'; cx.fillText(o.s, x, y); x += o.ww + sp; } }); cx.restore();
 }
 function title(t) {
   const u = t - 26.75, a = cl(u / .1); cx.fillStyle = '#020409'; cx.fillRect(0, 0, W, H); cx.globalAlpha = a; cx.textAlign = 'center'; const j = u < .3 ? (rnd(Math.floor(t * 24)) - .5) * W * .02 : 0;
-  cx.shadowColor = '#4fb4ff'; cx.shadowBlur = W * .05; cx.fillStyle = '#eaf7ff'; cx.font = `bold ${W * .165}px ${F}`; cx.fillText('HAAZIRI', W / 2 + j, H * .47); cx.shadowBlur = 0; cx.fillStyle = '#ffd23f'; cx.font = `bold ${W * .075}px ${F}`; cx.fillText('हाज़िरी', W / 2, H * .535); cx.fillStyle = '#c4d6e4'; cx.font = `bold ${W * .043}px ${F}`; cx.fillText('If your name was called…', W / 2, H * .60); cx.fillText('would you answer?', W / 2, H * .63); cx.textAlign = 'left'; cx.globalAlpha = 1;
+  cx.shadowColor = '#4fb4ff'; cx.shadowBlur = W * .05; cx.fillStyle = '#eaf7ff'; cx.font = `bold ${W * .165}px ${F}`; cx.fillText(HI ? 'हाज़िरी' : 'HAAZIRI', W / 2 + j, H * .47); cx.shadowBlur = 0; cx.fillStyle = '#ffd23f'; cx.font = `bold ${W * .075}px ${F}`; cx.fillText(HI ? 'HAAZIRI' : 'हाज़िरी', W / 2, H * .535); cx.fillStyle = '#c4d6e4'; cx.font = `bold ${W * .043}px ${F}`; cx.fillText(HI ? 'अगर रात को तुम्हारा नाम पुकारा जाए…' : 'If your name was called…', W / 2, H * .60); cx.fillText(HI ? 'क्या तुम जवाब दोगे?' : 'would you answer?', W / 2, H * .63); cx.textAlign = 'left'; cx.globalAlpha = 1;
 }
 const small = document.createElement('canvas'); small.width = 180; small.height = 320; const sx = small.getContext('2d');
 window.frame = t => {
@@ -217,4 +218,5 @@ window.frame = t => {
   caption(t); return out.toDataURL('image/jpeg', .95);
 };
 function bubbleReset() { room.s.traverse(o => { if (o.material?.isMeshPhysicalMaterial && o.material.opacity === .4) o.visible = true; }); }
-window.ready = true;
+const ff = ['devanagari', 'latin'].map((s, i) => new FontFace('Baloo', `url(node_modules/@fontsource/baloo-2/files/baloo-2-${s}-800-normal.woff2)`, { weight: '800', unicodeRange: i ? 'U+0000-08FF,U+2000-206F' : 'U+0900-097F,U+200C-200D,U+25CC' }));
+if (HI) Promise.all(ff.map(f => f.load())).then(a => { a.forEach(f => document.fonts.add(f)); window.ready = true; }); else window.ready = true;
