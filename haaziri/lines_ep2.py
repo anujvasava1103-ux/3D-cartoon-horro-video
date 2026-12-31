@@ -4,7 +4,7 @@ def lines(TARA, TELL, SIR):
     return {
      "narr1":    ("कल रात तक, मेरा एक भाई था।",3.0,1,TELL),
      "narr2":    ("आज वो किसी को याद नहीं।",2.4,1,TELL),
-     "plate":    ("दादी, गोलू की थाली?",2.0,1,TARA("worried, questioning")),
+     "plate":    ("दादी, गोलू की थाली कहाँ है?",2.1,1,TARA("scared, expressive")),
      "remember": ("पर मुझे सब याद है।",2.0,1,TARA("sad, determined")),
      "inside":   ("ये निशान, अंदर से है!",2.4,1,TARA("shocked, frightened")),
      "promise":  ("मैं तुम्हें वापस लाऊँगी।",2.2,1,TARA("crying, determined")),

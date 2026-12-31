@@ -121,7 +121,7 @@ export function person(o) {
     g.add(mesh(new THREE.TorusGeometry(.2, .075, 12, 36), sariM, [0, .69, .0], [.95, 1.5, .8], [Math.PI / 2 - .25, .5, 0]));
     g.add(mesh(lathe([[.13, .9], [.23, .8], [.27, .6], [.3, .3]]), sariM, [0, -.02, -.045], [1, 1, .9]));
   }
-  const api = { g, head, L, R: Rr, brows, braid: o.braid,
+  const api = { g, head, L, R: Rr, brows, eyes, braid: o.braid,
     // mood: 0 worried .. 1 happy; open: eyelids; wide: shrink pupils; look: [x,y]
     face({ talk = 0, open = 1, wide = 0, look = [0, 0], mood = 0, brow = 0 }) {
       eyes.forEach((e, i) => { e.ball0.rotation.set(-look[1], look[0], 0); e.lid.rotation.x = .85 - 1.5 * open - wide * .2; e.g.scale.setScalar(1 + wide * .13); e.pupil.scale.set(1 - wide * .3, 1, 1 - wide * .3); e.hl.forEach(h => h.visible = open > .4); });
