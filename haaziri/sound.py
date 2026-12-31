@@ -4,10 +4,11 @@ from scipy.signal import resample_poly, butter, sosfilt, fftconvolve
 vo, out, js = sys.argv[1:4]
 SR, DUR, FPS = 48000, 28.0, 24
 N = int(SR*DUR); rng = np.random.default_rng(7)
-dry = np.zeros(N); wet = np.zeros(N)
-def add(a, t, g=1, rev=0.):
+dry = np.zeros(N); wet = np.zeros(N); vdry = np.zeros(N); vwet = np.zeros(N)   # effects bus, voice bus
+def add(a, t, g=1, rev=0., voice=False):
+    d, w = (vdry, vwet) if voice else (dry, wet)
     i = int(t*SR); a = a[:max(0, N-i)]
-    dry[i:i+len(a)] += a*g*(1-rev*.4); wet[i:i+len(a)] += a*g*rev
+    d[i:i+len(a)] += a*g*(1-rev*.4); w[i:i+len(a)] += a*g*rev
 def T(d): return np.arange(int(d*SR))/SR
 def filt(a, lo=None, hi=None):
     if lo and hi: s = butter(2,[lo,hi],'band',fs=SR,output='sos')
@@ -20,18 +21,15 @@ def fade(a, i, o):
     a[:i]*=np.linspace(0,1,i); a[len(a)-o:]*=np.linspace(1,0,o); return a
 
 # ---- dialogue: file, start, gain, reverb, who's lips move
-CUES = [("narr",1.0,.95,.10,None),("dadi1",3.9,.9,.08,"dadi"),("golu1",8.7,.95,.75,None),
-        ("wake",11.0,.9,.08,"tara"),("golu2",12.2,1.0,.75,None),("present",16.9,.95,.12,"tara"),
-        ("thanks",18.1,1.0,.6,None),("where",20.9,.9,.08,"tara"),("who",22.8,.9,.10,"dadi"),("didi",25.5,.75,.7,None)]
-if sys.argv[4:] == ["hi"]: CUES[1], CUES[5] = ("dadi1",3.68,.9,.08,"dadi"), ("present",16.7,.95,.12,"tara")   # longer in Hindi
+CUES = [("narr",1.0,.95,.10,None),("dadi1",3.9,.9,.08,"dadi"),("golu1",8.7,1.0,.2,None),
+        ("wake",11.0,.9,.08,"tara"),("golu2",12.2,1.05,.2,None),("present",16.75,.95,.12,"tara"),
+        ("thanks",18.25,1.05,.16,None),("where",20.9,.9,.08,"tara"),("who",22.8,.9,.10,"dadi"),("didi",25.3,1.0,.2,None)]
+if sys.argv[4:] == ["hi"]: CUES[1] = ("dadi1",3.68,.9,.08,"dadi")   # longer in Hindi
 lips = {"tara":np.zeros(int(DUR*FPS)+1),"dadi":np.zeros(int(DUR*FPS)+1)}
 for n,t,g,r,who in CUES:
     a,sr = sf.read(f"{vo}/{n}.wav"); a = resample_poly(a, SR, sr)
-    if n in("golu1","golu2","thanks"):      # ghost: add a sub-octave layer
-        low = np.interp(np.arange(0,len(a),.75), np.arange(len(a)), a)
-        a = a + .35*np.pad(filt(low,None,900),(0,0))[:len(a)] if len(low)>=len(a) else a
     if n=="didi": a = filt(a,300,None)
-    add(a,t,g,r)
+    add(a,t,g,r,True)
     if who:
         for f in range(len(lips[who])):
             i=int((f/FPS-t)*SR); w=a[max(0,i-800):max(0,i+800)] if i>-800 else []
@@ -90,6 +88,9 @@ drone(22.6,25,52,.3); drone(24.9,26.75,46,.45)
 for b in (25.1,25.42,25.74,26.06,26.38): add(filt(noise(.12),200,1400)*np.exp(-T(.12)*30),b,.4,.4)
 
 ir = rng.standard_normal(int(2.4*SR))*np.exp(-T(2.4)*2.8); ir = filt(ir,250,4500); ir/=np.sqrt((ir**2).sum())
+# duck music and effects under speech
+sp = np.sqrt(np.maximum(0, fftconvolve(vdry**2, np.ones(int(.22*SR))/int(.22*SR), 'same'))); duck = 1-.78*np.clip(sp/.07, 0, 1)
+dry *= duck; wet *= duck; dry += vdry; wet += vwet
 L = dry+.9*fftconvolve(wet,ir)[:N]; ir2=np.roll(ir,777)*np.sign(np.sin(np.arange(len(ir))*.7)+.3)
 R = dry+.9*fftconvolve(wet,ir2)[:N]
 s = np.stack([L,R],1); s=np.tanh(s*1.15); s/=abs(s).max()/.93
