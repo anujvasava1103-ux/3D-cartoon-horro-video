@@ -7,7 +7,7 @@ def lines(TARA, TELL, SIR):
      "narr2":   ("अब मुझे कोई देख नहीं सकता।",2.6,1,TELL),
      "coming":  ("गोलू, मैं आ रही हूँ।",2.2,1,TARA("fearful, expressive")),
      "erase":   ("गोलू का नाम, मिटाना होगा!",2.6,1,TARA("frightened, urgent")),
-     "g_came":  ("दीदी, तुम आ गई!",2.0,1.1,GOLU.format("happy, childlike")),
+     "g_came":  ("दीदी, मुझे पता था तुम आओगी।",2.3,1.1,GOLU.format("sad, childlike")),
      "run":     ("गोलू, जल्दी भागो!",2.0,1,TARA("frightened, urgent")),
      "sit":     ("तारा, अपनी जगह पर बैठो।",3.2,.92,SIR),
      "present": ("हाज़िर हूँ!",1.2,1,TARA("sad, fearful")),

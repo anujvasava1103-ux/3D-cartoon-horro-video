@@ -29,7 +29,8 @@ def dialogue(CUES):                                           # line, start, gai
         a, sr = sf.read(f"{takes}/{n}.wav"); assert sr == SR; d = len(a)/SR
         if who == "ghost":                                   # his own voice, close and dry, with a faint octave below it
             low = rb(a,.5); m = min(len(a),len(low)); a = a[:m]+.13*filt(low[:m],None,900)
-        put(a,t,g,r); caps.append([t, round(max(t+d+.35, t+1.0),2), txt, int(who in("ghost","golu")), round(d-.08,2)])
+        alive = who == "golu alive"; who = "golu" if alive else who
+        put(a,t,g,r); caps.append([t, round(max(t+d+.35, t+1.0),2), txt, int(who in("ghost","golu") and not alive), round(d-.08,2)])
         if who in lips:
             for f in range(nf):
                 i=int((f/FPS-t)*SR); w=a[max(0,i-800):max(0,i+800)] if i>-800 else []

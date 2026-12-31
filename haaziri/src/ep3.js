@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat, mesh, ball, person, masterji } from './characters.js';
 
-export const FLASH3 = [.7, 9.6, 12.7, 16.95, 38.9];
+export const FLASH3 = [.7, 9.6, 13.3, 16.95, 38.9];
 // inner ends of brows and lids go up: frightened instead of angry
 const sad = (p, k = -.50) => p.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * k; p.eyes[i].lid.rotation.z = (i ? 1 : -1) * k * .7; });
 const rest = p => { p.g.rotation.set(0, 0, 0); p.g.scale.setScalar(1); p.head.rotation.set(0, 0, 0); p.L.g.rotation.set(0, 0, -.16); p.R.g.rotation.set(0, 0, .16); p.L.e.rotation.set(-.2, 0, 0); p.R.e.rotation.set(-.2, 0, 0); p.eyes.forEach(e => { e.lid.rotation.z = 0; }); };
@@ -39,7 +39,7 @@ export function classroom(o) {
   const base = t => {
     backWall.visible = true; seats.forEach(k => k.d.visible = true); leak.tick(t); for (const p of [golu, tara]) rest(p); mj.g.visible = tara.g.visible = golu.g.visible = false; mj.scream(0); mj.tick(t); mj.g.rotation.set(0, 0, 0); mj.g.scale.setScalar(1); mj.head.rotation.set(0, 0, 0); pale.forEach(k => k.material.opacity = 0);
     seats.forEach(({ p, x, z, eyes, i }) => { if (!p) return; rest(p); p.g.visible = true; p.g.position.set(x, -.16, z); p.g.rotation.y = Math.PI; p.g.rotation.z = .015 * wob(t * .6, i); p.L.g.rotation.x = p.R.g.rotation.x = -.15; p.L.e.rotation.x = p.R.e.rotation.x = -.2; p.head.rotation.x = .08; p.face({ open: 1, wide: .9, look: [0, 0] }); eyes.forEach(e => e.material.opacity = .55); });
-    const f = flash(t); lamp.visible = true; lampL.intensity = 6 * (1 + .1 * wob(t * 7)); moon.intensity = 300 + f * 1500; hemi.intensity = 1.0 + f * 1.8; key.intensity = 0; key.color.set('#ffcf9a'); rim.intensity = 0; leaf.rotation.y = 0; beyond.visible = doorG.visible = false;
+    const f = flash(t); lamp.visible = true; lampL.intensity = 6 * (1 + .1 * wob(t * 7)); moon.intensity = 300 + f * 1500; hemi.intensity = 1.35 + f * 1.8; key.intensity = 0; key.color.set('#ffcf9a'); rim.intensity = 0; leaf.rotation.y = 0; beyond.visible = doorG.visible = false;
   };
   const inSeat = (p, t) => { p.g.visible = true; p.g.position.set(seat.x, -.14, seat.z); p.g.rotation.y = Math.PI; p.L.g.rotation.x = p.R.g.rotation.x = -.15; p.L.e.rotation.x = p.R.e.rotation.x = -.2; };
   const eyesOn = k => seats.forEach(q => q.eyes.forEach(e => e.material.opacity = q.main ? 0 : k));
@@ -53,7 +53,7 @@ export function classroom(o) {
       setCam(33, [.70, 1.42, mix(.45, .75, ease(u / 1.4))], [.72, 1.24, 3]); shake(t, .004); },
     found(t, u) { base(t); inSeat(golu, t); nearSeat(); key.intensity = 17; key.color.set('#a9c8ff'); golu.head.rotation.x = .05; golu.face({ open: .62, wide: 1, look: [0, 0] }); sad(golu, -.3); const e = seg(u, .1, .8); tara.g.visible = true; tara.g.position.set(mix(1.05, .74, e), 0, mix(-.9, -1.55, e)); tara.g.rotation.y = Math.PI - .55; tara.head.rotation.set(.05, -.45 * e, .05); tara.face({ open: 1, wide: .5, look: [-.35 * e, -.05] }); sad(tara); tara.R.g.rotation.x = -.9 * e; tara.L.g.rotation.x = -.5 * e;
       const k = ease(u / 1.8); setCam(46, [mix(1.02, 1.08, k), 1.45, mix(-4.75, -4.45, k)], [1.10, 1.04, -1.7]); },
-    wake(t, u) { base(t); inSeat(golu, t); nearSeat(); const a = seg(u, .15, .5), up = seg(u, 1.9, 2.4); key.intensity = mix(17, 34, a); key.color.set('#a9c8ff').lerp(new THREE.Color('#ffd3a0'), a); golu.g.position.y = mix(-.14, .02, a); golu.head.rotation.set(-.04, .38 * a, .04 * a); golu.g.rotation.y = Math.PI + .25 * a; golu.face({ talk: lip('golu', t), open: u < .35 ? blink(.08 + u * .2, 0) : blink(t, .4), wide: .25, mood: up > .5 ? 0 : a, look: [.3 * a, .05] }); if (up > .5) sad(golu);
+    wake(t, u) { base(t); inSeat(golu, t); nearSeat(); const a = seg(u, .15, .5), up = seg(u, 2.35, 2.7); key.intensity = mix(17, 34, a); key.color.set('#a9c8ff').lerp(new THREE.Color('#ffd3a0'), a); golu.g.position.y = mix(-.14, .02, a); golu.head.rotation.set(-.04, .38 * a, .04 * a); golu.g.rotation.y = Math.PI + .25 * a; golu.face({ talk: lip('golu', t), open: u < .35 ? blink(.08 + u * .2, 0) : blink(t, .4), wide: .25, mood: up > .5 ? 0 : a, look: [.3 * a, .05] }); if (up > .5) sad(golu);
       tara.g.visible = true; tara.g.position.set(.70, 0, -1.55); tara.g.rotation.y = Math.PI - .30; tara.head.rotation.set(.04, mix(-.5, .15, up), .03); tara.face({ talk: lip('tara', t), open: blink(t, 1), wide: .3 + .5 * up, mood: up > .4 ? 0 : 1, look: [mix(-.3, .1, up), 0] }); if (up > .4) sad(tara); tara.R.g.rotation.x = -1.0; tara.R.e.rotation.x = -.5; tara.L.g.rotation.x = -.5;
       const k = ease(u / 4); setCam(45, [mix(1.05, 1.08, k), 1.45, mix(-4.7, -4.35, k)], [1.09, 1.06, -1.7]); shake(t, .003 * up); },
     flee(t, u) { base(t); clear(k => k.c === 1); hemi.intensity = 1.5; rim.color.set('#9cc0ff'); rim.intensity = 9; rim.position.set(.9, 2.3, -2.2); golu.g.visible = tara.g.visible = beyond.visible = doorG.visible = true; const shut = seg(u, 2.0, 2.14), stop = seg(u, .95, 1.15); leaf.rotation.y = -1.9 * (1 - shut); doorG.material.opacity = .5 * (1 - shut); beyond.visible = shut < 1; key.intensity = 120 * (1 - shut); key.color.set('#ffd79a'); key.position.set(0, 1.9, 4.6); key.target.position.set(0, .6, -2);
@@ -63,7 +63,7 @@ export function classroom(o) {
       mj.g.position.set(.30, Math.abs(Math.sin(u * 4.6)) * .05, mix(-3.6, 1.75, a)); mj.head.rotation.set(.32 * seg(u, 2.2, 3.2), 0, .34 * seg(u, 2.0, 3.0)); mj.g.rotation.x = .10 * seg(u, 2.2, 3.2);
       const fl = Math.sin(t * 47) + Math.sin(t * 31) > -.5; key.intensity = dark ? 0 : fl ? 40 : 10; key.color.set('#b9d0ff'); key.position.set(-1.6, 2.4, 5.6); key.target.position.set(0, 1.2, 2.2); rim.intensity = dark ? 0 : 8; rim.position.set(-.9, 2.3, 1.7); if (dark) { hemi.intensity = .25; moon.intensity = 60; lamp.visible = false; }
       const k = ease(u / 3.6); setCam(38, [0, mix(1.40, 1.55, k), mix(5.7, 5.2, k)], [.04, mix(1.35, 1.72, a), 2.2]); shake(t, .003 + .006 * a); },
-    seated(t, u) { base(t); inSeat(tara, t); nearSeat(); const say = lip('tara', t), k = ease(u / 2.7); tara.head.rotation.x = .04; tara.face({ talk: say, open: .92, wide: 1, look: [0, 0] }); sad(tara, -.3); pale.forEach(e => e.material.opacity = .85 * seg(u, .5, 1.6)); seats.forEach(({ p }) => { if (p) p.face({ talk: say, open: 1, wide: .9, look: [0, 0] }); }); key.intensity = 30; key.color.set('#9cc0ff'); hemi.intensity = 1.2;
+    seated(t, u) { base(t); inSeat(tara, t); nearSeat(); const say = lip('tara', t), k = ease(u / 2.7); tara.head.rotation.x = .04; tara.face({ talk: say, open: .92, wide: 1, look: [0, 0] }); sad(tara, -.3); pale.forEach(e => e.material.opacity = .85 * seg(u, .5, 1.6)); seats.forEach(({ p }) => { if (p) p.face({ talk: lip('tara', t - .82), open: 1, wide: .9, look: [0, 0] }); }); key.intensity = 30; key.color.set('#9cc0ff'); hemi.intensity = 1.2;
       setCam(mix(48, 38, k), [mix(.75, 1.2, k), mix(1.75, 1.40, k), mix(-4.75, -4.2, k)], [mix(.95, 1.42, k), mix(1.05, 1.10, k), -1.5]); },
   };
 }
