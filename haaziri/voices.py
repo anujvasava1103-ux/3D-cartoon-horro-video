@@ -1,11 +1,11 @@
-"""Generate dialogue with the offline Kokoro voice model. Usage: voices.py MODEL_DIR OUT_DIR [en|hi]
+"""Generate dialogue with the offline Kokoro voice model. English cast. Usage: voices.py MODEL_DIR OUT_DIR
 
 Kokoro garbles isolated words (it adds a stray vowel at the end), so short words are cut
 out of a longer carrier phrase. Pitch/tempo use ffmpeg's rubberband, not resampling.
 """
 import sys, os, subprocess, tempfile, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
-m, out = sys.argv[1:3]; lang = (sys.argv[3:] or ["en"])[0]; os.makedirs(out, exist_ok=True)
+m, out = sys.argv[1:3]; lang = "en"; os.makedirs(out, exist_ok=True)
 k = Kokoro(f"{m}/kokoro-v1.0.onnx", f"{m}/voices-v1.0.bin"); SR = 24000
 NAMES = {"Golu":"ɡˈoːluː", "Tara":"tˈaːɾaː", "Dadi":"dˈaːdiː", "Didi":"dˈiːdiː"}
 
@@ -53,15 +53,5 @@ EN = {
  "who":    lambda: line("Who is Golu? Tara.", "hf_alpha", .85, drop=1, pitch=.92),
  "didi":   lambda: line("Didi, I am present.", "hf_beta", .95, pitch=1.25, formant="shifted"),
 }
-HI = {
- "narr":   lambda: line("हमारे गाँव में, मुर्दे हाज़िरी लेते हैं।", "hf_beta", .95, pitch=1.06),
- "dadi1":  lambda: line("सिर्फ़ अपने नाम पर बोलना। किसी और के लिए, कभी नहीं।", "hf_alpha", 1.0, pitch=.90),
- "wake":   lambda: line("गोलू, उठ जा!", "hf_beta", .88, pitch=1.08),
- "present":lambda: line("हाज़िर गोलू!", "hf_beta", 1.0, before=(.45,.62), pitch=1.12),
- "thanks": lambda: ghost(line("धन्यवाद, तारा।", "hm_psi", .95, pitch=.84, tempo=.82)),
- "where":  lambda: line("दादी, गोलू कहाँ है?", "hf_beta", .98, pitch=1.06),
- "who":    lambda: line("कौन गोलू, बेटा?", "hf_alpha", 1.0, pitch=.92, tempo=.9),
- "didi":   lambda: line("दीदी, मैं हाज़िर हूँ।", "hf_beta", 1.0, pitch=1.22, formant="shifted"),
-}
-for n, f in {**common, **(HI if lang == "hi" else EN)}.items():
+for n, f in {**common, **EN}.items():
     a = f(); a = a/abs(a).max()*.9; sf.write(f"{out}/{n}.wav", a, SR); print(n, round(len(a)/SR, 2))

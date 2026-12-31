@@ -5,7 +5,7 @@ set -euo pipefail; cd "$(dirname "$0")"
 L=${1:-en}; OUT=out/haaziri-teaser.mp4; [ "$L" = hi ] && OUT=out/haaziri-teaser-hindi.mp4
 MODELS=${MODELS:-models} PY=${PYTHON:-python3} TMP=${WORK:-work}/$L WIDTH=${WIDTH:-1080} JOBS=${JOBS:-4}
 mkdir -p "$TMP" out
-"$PY" voices.py "$MODELS" "$TMP/vo" "$L"
+if [ "$L" = hi ]; then rm -rf "$TMP/vo"; cp -r takes/hi "$TMP/vo"; else "$PY" voices.py "$MODELS" "$TMP/vo"; fi
 "$PY" sound.py "$TMP/vo" "$TMP/mix.wav" "src/lipsync.$L.js" "$L"
 npx esbuild src/main.js --bundle --minify --outfile=dist/bundle.js --log-level=error
 rm -rf "$TMP/frames"; node render.cjs "$TMP/frames" "$WIDTH" all "$JOBS" "$L"
