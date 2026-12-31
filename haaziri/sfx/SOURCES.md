@@ -57,4 +57,10 @@ Every file here is a trimmed copy of a recording released as CC0 1.0 (public dom
 | harp_A4 | 373556 | Harp - A4 (KSHarp_A4_mf.wav) | Samulis |
 | harp_E5 | 373568 | Harp - E5 (KSHarp_E5_mf.wav) | Samulis |
 | harp_C5 | 373563 | Harp - C5 (KSHarp_C5_mf.wav) | Samulis |
-| harp_G5 | 373573 | Harp - F#5 (KSHarp_G5_mf.wav) | Samulis |
+| cutlery | 155903 | Cutlery.wav | tiptoe84 |
+| window_break | 371786 | G8_breaking window.mp3 | Iamgiorgio |
+| cloth_flap | 280205 | flapping cloth.wav | memuse |
+| glass_rub | 369108 | VSH-56-plastic-hand-rub-squeak-long.wav | newagesoup |
+| crystal_1 | 27701 | cristal grinçant V1&6-1.wav | sam_x |
+| crystal_2 | 27702 | cristal grinçant V2-1.wav | sam_x |
+| wine_glass | 256222 | Wine Glass Sustained Note Bb3 | spectral9 |

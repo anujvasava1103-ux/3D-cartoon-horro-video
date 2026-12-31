@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Rebuild the teaser: build.sh [en|hi|ep1]. Needs: node + playwright (chromium), ffmpeg, python3 with kokoro-onnx soundfile numpy scipy.
+# Rebuild the teaser: build.sh [en|hi|ep1|ep2]. Needs: node + playwright (chromium), ffmpeg, python3 with kokoro-onnx soundfile numpy scipy.
 # MODELS must hold kokoro-v1.0.onnx and voices-v1.0.bin (github.com/thewh1teagle/kokoro-onnx, release model-files-v1.0).
 set -euo pipefail; cd "$(dirname "$0")"
-L=${1:-en}; OUT=out/haaziri-teaser.mp4; [ "$L" = hi ] && OUT=out/haaziri-teaser-hindi.mp4; [ "$L" = ep1 ] && OUT=out/haaziri-ep1-hindi.mp4
+L=${1:-en}; OUT=out/haaziri-teaser.mp4; [ "$L" = hi ] && OUT=out/haaziri-teaser-hindi.mp4; [[ "$L" = ep? ]] && OUT=out/haaziri-$L-hindi.mp4
 MODELS=${MODELS:-models} PY=${PYTHON:-python3} TMP=${WORK:-work}/$L WIDTH=${WIDTH:-1080} JOBS=${JOBS:-4}
 mkdir -p "$TMP" out
-if [ "$L" = ep1 ]; then "$PY" sound_ep1.py takes/ep1 "$TMP/mix.wav" src/ep1.data.js
+if [[ "$L" = ep? ]]; then "$PY" "sound_$L.py" "takes/$L" "$TMP/mix.wav" "src/$L.data.js"
 else
 if [ "$L" = hi ]; then rm -rf "$TMP/vo"; cp -r takes/hi "$TMP/vo"; else "$PY" voices.py "$MODELS" "$TMP/vo"; fi
 "$PY" sound.py "$TMP/vo" "$TMP/mix.wav" "src/lipsync.$L.js" "$L"
