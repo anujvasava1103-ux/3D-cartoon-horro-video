@@ -2,7 +2,8 @@
 
 | Video | Model | Licence stated by the source |
 |---|---|---|
-| Episode 1 (Hindi) | AI4Bharat Indic Parler-TTS, speakers Divya, Rani, Rohit, Aman (https://huggingface.co/ai4bharat/indic-parler-tts) | Apache-2.0 |
+| Episode 1 (Hindi) | AI4Bharat Indic Parler-TTS, speakers Divya, Rohit, Aman (https://huggingface.co/ai4bharat/indic-parler-tts) | Apache-2.0 |
+| Episode 1, Dadi | Resemble AI Chatterbox Multilingual (https://huggingface.co/ResembleAI/chatterbox), with a computer-generated reference voice | MIT |
 | Hindi teaser | Supertonic 3 (https://huggingface.co/Supertone/supertonic-3) | OpenRAIL-M |
 | English teaser | Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M) | Apache-2.0 |
 

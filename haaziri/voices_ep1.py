@@ -1,4 +1,4 @@
-"""Episode 1 Hindi dialogue, Indic Parler-TTS cast.
+"""Episode 1 Hindi dialogue, Indic Parler-TTS cast. Run voices_dadi.py afterwards for Dadi (dadi1, who).
   voices_ep1.py record MODEL_DIR RAW_DIR PART PARTS [seeds] [line ...]    several takes per line
   voices_ep1.py pick ASR_DIR RAW_DIR OUT_DIR                  keep the take a recognizer understands best"""
 import sys, os, re, glob, subprocess, difflib, unicodedata, numpy as np, soundfile as sf
