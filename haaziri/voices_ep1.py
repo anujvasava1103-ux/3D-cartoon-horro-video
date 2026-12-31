@@ -1,4 +1,4 @@
-"""Hindi dialogue (Episode 1; EP=2 for Episode 2), Indic Parler-TTS cast. Run voices_dadi.py afterwards for Dadi (dadi1, who).
+"""Hindi dialogue (Episode 1; EP=2, EP=3 for the later episodes), Indic Parler-TTS cast. Run voices_dadi.py afterwards for Dadi (dadi1, who).
   voices_ep1.py record MODEL_DIR RAW_DIR PART PARTS [seeds] [line ...]    several takes per line
   voices_ep1.py pick ASR_DIR RAW_DIR OUT_DIR                  keep the take a recognizer understands best"""
 import sys, os, re, glob, subprocess, difflib, unicodedata, numpy as np, soundfile as sf
@@ -22,7 +22,7 @@ L = {
  "who":    ("कौन गोलू, बेटा?",2.0,1,DADI+"and sweet, smiling voice, asking a question."),
  "didi":   ("दीदी, मैं हाज़िर हूँ।",2.0,1.1,"Divya speaks with a very high pitch in a sad, childlike tone at a slow pace. Her voice is clear, tiny and young."),
 }
-if os.environ.get("EP") == "2": from lines_ep2 import lines; L = lines(TARA, TELL, SIR)
+if os.environ.get("EP"): import importlib; L = importlib.import_module("lines_ep"+os.environ["EP"]).lines(TARA, TELL, SIR)
 GIRL = {n for n,v in L.items() if v[3].startswith("Divya")}
 def f0(a, sr=48000):
     w = int(.045*sr); fr = [a[i:i+w] for i in range(0,len(a)-w,w//2)]; e = [np.sqrt(np.mean(x**2)) for x in fr]; out = []; lo, hi = sr//500, sr//90
