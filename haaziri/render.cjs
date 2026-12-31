@@ -1,6 +1,6 @@
-// Usage: node render.cjs OUT_DIR WIDTH "all"|"t1,t2,..." [workers] [en|hi]
+// Usage: node render.cjs OUT_DIR WIDTH "all"|"t1,t2,..." [workers] [en|hi|ep1]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const [dir, w, what, n = 1, lang = 'en'] = process.argv.slice(2), FPS = 24, DUR = 28; fs.mkdirSync(dir, { recursive: true });
+const [dir, w, what, n = 1, lang = 'en'] = process.argv.slice(2), FPS = 24, DUR = lang === 'ep1' ? 60 : 28; fs.mkdirSync(dir, { recursive: true });
 const times = what === 'all' ? Array.from({ length: FPS * DUR }, (_, i) => i / FPS) : what.split(',').map(Number); let next = 0;
 (async () => {
   await Promise.all(Array.from({ length: +n }, async () => {
