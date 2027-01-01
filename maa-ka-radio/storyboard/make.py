@@ -1,8 +1,8 @@
-"""Lays the rendered stills out as phone-sized pages. make.py PANELS_DIR LOOK_DIR OUT_DIR (3D cartoon horror)"""
+"""Lays the rendered stills out as phone-sized pages. make.py PANELS_DIR LOOK_DIR OUT_DIR (look B, Doobi hui)"""
 import sys, base64; P, L, O = sys.argv[1:4]
 im = lambda f: "data:image/jpeg;base64," + base64.b64encode(open(f, "rb").read()).decode()
 A = [("0–4 s","Andhera. Purana radio apne aap jal uthta hai. Baahar baarish.","माँ: आरव... बेटा, सुन रहा है?","Static, tuning ki seeti, baarish"),
-("4–8 s","Aarav ka chehra, sirf dial ki roshni mein. Saans ruk gayi hai.","आरव: ये तो माँ की आवाज़ है!","Tez saans, dil ki dhadkan"),
+("4–8 s","Aarav ka asli chehra, sirf dial ki roshni mein. Saans ruk gayi hai.","आरव: ये तो माँ की आवाज़ है!","Tez saans, dil ki dhadkan"),
 ("8–12 s","Maa ki haar wali photo. Sheeshe mein doosra chehra ubharta hai: safed aankhein, khula munh.","आरव: पर माँ को गए तो एक साल हो गया।","Sheeshe ke andar se paani tapakna"),
 ("12–18 s","Sui 9 par rukti hai. Chhah battiyan jalti hain: chhah raatein.","रेडियो: रात के नौ बजे हैं। बैटरी, छह रातें बाकी।","Purana announcer, click-click"),
 ("18–24 s","Radio ke peeche andhere mein Maa khadi hai. Safed geeli saree, safed aankhein, baalon se paani tapak raha hai.","माँ: बेटा, खाना ठंडा हो रहा है। जल्दी घर आ जा।","Tap... tap... farsh par paani"),
@@ -18,6 +18,6 @@ css = """*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;backgr
 font = lambda s: f"@font-face{{font-family:Baloo;font-weight:{400 if s=='400' else 700};src:url(../node_modules/@fontsource/baloo-2/files/baloo-2-devanagari-{s}-normal.woff2);unicode-range:U+0900-097F,U+200C-200D}}@font-face{{font-family:Baloo;font-weight:{400 if s=='400' else 700};src:url(../node_modules/@fontsource/baloo-2/files/baloo-2-latin-{s}-normal.woff2)}}"
 page = lambda b: f"<!doctype html><meta charset=utf-8><style>{font('400')}{font('700')}{css.replace('Noto,','')}</style>{b}"
 who = [(f"{L}/0000.jpg","Aarav, 10 saal","Dara hua, akela. Dhaari wala kurta. Maa ki awaaz uske liye dar bhi hai aur sahara bhi."),(f"{L}/0001.jpg","Papa (Vinod), 38 saal","Thaka chehra, ghani moochh. Woh kuch chhupa rahe hain."),(f"{L}/maa.jpg","Maa (Sudha), 32 saal","Safed aankhein, thandi geeli twacha, safed saree ka pallu. Hamesha bheegi hui. Kyun, yeh Episode 5 mein khulega.")]
-out = [f"<h1>माँ का रेडियो</h1><h2>3D cartoon horror: badi aankhein, bade sar, aur andhere mein sirf radio ki roshni.</h2><div class=one style='margin-top:44px;gap:44px'>" + "".join(f"<div class=p style='grid-template-columns:270px 1fr'><img style='width:270px;height:480px' src='{im(f)}'><div><div class=n style='font-size:42px;line-height:1.2'>{n}</div><div class=a style='font-size:35px;margin-top:16px'>{t}</div></div></div>" for f, n, t in who) + "</div>"]
+out = [f"<h1>माँ का रेडियो</h1><h2>Look B, Doobi hui: asli insaan jaise chehre, garam radio ki roshni aur Maa ki thandi neeli roshni.</h2><div class=one style='margin-top:44px;gap:44px'>" + "".join(f"<div class=p style='grid-template-columns:270px 1fr'><img style='width:270px;height:480px' src='{im(f)}'><div><div class=n style='font-size:42px;line-height:1.2'>{n}</div><div class=a style='font-size:35px;margin-top:16px'>{t}</div></div></div>" for f, n, t in who) + "</div>"]
 for k in range(3): out.append(f"<h1 style='font-size:44px'>Episode 1: पहली रात &nbsp;{k+1}/3</h1><div class=one>" + "".join(f"<div class=p><img src='{im(f'{P}/{i:04d}.jpg')}'><div><div class=n>{i+1}. &nbsp;{A[i][0]}</div><div class=a>{A[i][1]}</div><div class=d>{A[i][2]}</div><div class=s>Sound: {A[i][3]}</div></div></div>" for i in range(k*4, k*4+4)) + "</div>")
 for i, b in enumerate(out): open(f"{O}/page{i+1}.html", "w").write(page(b))
