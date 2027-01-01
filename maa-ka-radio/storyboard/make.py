@@ -1,23 +1,30 @@
-"""Lays the rendered stills out as phone-sized pages. make.py PANELS_DIR LOOK_DIR OUT_DIR (look B, Doobi hui)"""
+"""Lays the rendered stills out as phone-sized pages. make.py PANELS_DIR LOOK_DIR OUT_DIR (3D cartoon look, set K)"""
 import sys, base64; P, L, O = sys.argv[1:4]
 im = lambda f: "data:image/jpeg;base64," + base64.b64encode(open(f, "rb").read()).decode()
-A = [("0–4 s","Andhera. Purana radio apne aap jal uthta hai. Baahar baarish.","माँ: आरव... बेटा, सुन रहा है?","Static, tuning ki seeti, baarish"),
-("4–8 s","Aarav ka asli chehra, sirf dial ki roshni mein. Saans ruk gayi hai.","आरव: ये तो माँ की आवाज़ है!","Tez saans, dil ki dhadkan"),
-("8–12 s","Maa ki haar wali photo. Sheeshe mein doosra chehra ubharta hai: safed aankhein, khula munh.","आरव: पर माँ को गए तो एक साल हो गया।","Sheeshe ke andar se paani tapakna"),
-("12–18 s","Sui 9 par rukti hai. Chhah battiyan jalti hain: chhah raatein.","रेडियो: रात के नौ बजे हैं। बैटरी, छह रातें बाकी।","Purana announcer, click-click"),
-("18–24 s","Radio ke peeche andhere mein Maa khadi hai. Safed geeli saree, safed aankhein, baalon se paani tapak raha hai.","माँ: बेटा, खाना ठंडा हो रहा है। जल्दी घर आ जा।","Tap... tap... farsh par paani"),
-("24–28 s","Aarav radio se bol raha hai. Use pata nahi ki Maa ab uske peeche khadi hai.","आरव: माँ, मैं तो घर पर ही हूँ!","Awaaz ab radio se nahi, peeche se"),
-("28–33 s","Maa jhukkar uske kaan ke paas aati hai. Aarav ki sirf aankhein ghoomti hain.","माँ: और सुन, बाहर बारिश है। स्वेटर पहन लेना।","Kaan ke paas phusphusahat, paani ki boond"),
-("33–36 s","Ek minute khatam. Dial bujhne lagta hai aur Maa wapas andhere mein doobne lagti hai. Ek batti bujhti hai.","आरव: नहीं माँ, मत जाओ!","Zor ki static, phir ekdam sannata"),
-("36–42 s","Darwaza khulta hai. Ek kaali parchhai khadi hai. Kaun hai?","पापा: आरव, इतनी रात को किससे बात कर रहे हो?","Darwaze ki charmarahat"),
-("42–45 s","Papa hain. Aarav upar dekhta hai, aankhein bhari hui.","आरव: पापा, रेडियो में माँ थीं।","Sirf baarish"),
-("45–51 s","Papa radio ghumate hain: peeche jaale, aur taar kata hua.","पापा: बेटा, ये रेडियो तो एक साल से बंद पड़ा है।","Dheemi cello"),
-("51–56 s","Aarav ja chuka hai. Radio phir jalta hai. Papa ki aankhein ghoomti hain: Maa unke peeche hai.","(koi dialogue nahi)","Ek geeli saans, phir black")]
-css = """*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;background:#0b0908;color:#efe6d8;font-family:Noto,Baloo,sans-serif;padding:54px 48px}h1{font-size:60px;line-height:1.1;color:#ffb25a;letter-spacing:-.5px}h2{font-size:30px;font-weight:600;color:#b9a890;margin-top:10px;line-height:1.4}.g{display:grid;grid-template-columns:1fr 1fr;gap:34px 30px;margin-top:34px}.p{display:grid;grid-template-columns:238px 1fr;gap:18px}.p img{width:238px;height:424px;object-fit:cover;border:1px solid #3a2a1a}.n{font-size:25px;font-weight:700;color:#ffb25a}.a{font-size:24px;line-height:1.36;margin-top:6px}.d{font-size:25px;line-height:1.36;color:#ffdca6;margin-top:14px;font-weight:700}.s{font-size:20px;line-height:1.35;color:#9d8d78;margin-top:12px}
-.one{display:flex;flex-direction:column;gap:30px;margin-top:30px}.one .p{grid-template-columns:225px 1fr;gap:34px}.one img{width:225px;height:400px}.one .n{font-size:32px}.one .a{font-size:33px;margin-top:8px}.one .d{font-size:36px;margin-top:16px}.one .s{font-size:27px;margin-top:12px}"""
-font = lambda s: f"@font-face{{font-family:Baloo;font-weight:{400 if s=='400' else 700};src:url(../node_modules/@fontsource/baloo-2/files/baloo-2-devanagari-{s}-normal.woff2);unicode-range:U+0900-097F,U+200C-200D}}@font-face{{font-family:Baloo;font-weight:{400 if s=='400' else 700};src:url(../node_modules/@fontsource/baloo-2/files/baloo-2-latin-{s}-normal.woff2)}}"
-page = lambda b: f"<!doctype html><meta charset=utf-8><style>{font('400')}{font('700')}{css.replace('Noto,','')}</style>{b}"
-who = [(f"{L}/0000.jpg","Aarav, 10 saal","Dara hua, akela. Dhaari wala kurta. Maa ki awaaz uske liye dar bhi hai aur sahara bhi."),(f"{L}/0001.jpg","Papa (Vinod), 38 saal","Thaka chehra, ghani moochh. Woh kuch chhupa rahe hain."),(f"{L}/maa.jpg","Maa (Sudha), 32 saal","Safed aankhein, thandi geeli twacha, safed saree ka pallu. Hamesha bheegi hui. Kyun, yeh Episode 5 mein khulega.")]
-out = [f"<h1>माँ का रेडियो</h1><h2>Look B, Doobi hui: asli insaan jaise chehre, garam radio ki roshni aur Maa ki thandi neeli roshni.</h2><div class=one style='margin-top:44px;gap:44px'>" + "".join(f"<div class=p style='grid-template-columns:270px 1fr'><img style='width:270px;height:480px' src='{im(f)}'><div><div class=n style='font-size:42px;line-height:1.2'>{n}</div><div class=a style='font-size:35px;margin-top:16px'>{t}</div></div></div>" for f, n, t in who) + "</div>"]
-for k in range(3): out.append(f"<h1 style='font-size:44px'>Episode 1: पहली रात &nbsp;{k+1}/3</h1><div class=one>" + "".join(f"<div class=p><img src='{im(f'{P}/{i:04d}.jpg')}'><div><div class=n>{i+1}. &nbsp;{A[i][0]}</div><div class=a>{A[i][1]}</div><div class=d>{A[i][2]}</div><div class=s>Sound: {A[i][3]}</div></div></div>" for i in range(k*4, k*4+4)) + "</div>")
-for i, b in enumerate(out): open(f"{O}/page{i+1}.html", "w").write(page(b))
+C = dict(m="#7fe6ee", a="#ffc94d", p="#ffffff", r="#ff9a5a")
+# time, caption on the picture (colour, words), what happens, why people stay
+A = [("0–4 s","m","आरव... बेटा, सुन रहा है?","Band radio apne aap jal uthta hai. Sunehri awaaz ki lehrein nikalti hain.","Pehle 2 second mein sawaal: kaun bol raha hai?"),
+("4–8 s","a","ये तो माँ की आवाज़ है!","Aarav ka chehra, badi dari hui aankhein.","Seedhi nazar, dar mehsoos hota hai"),
+("8–12 s","a","पर माँ को गए तो एक साल हो गया।","Haar wali photo mein doosra chehra: safed aankhein.","Pehla jhatka"),
+("12–18 s","r","रात के नौ बजे हैं। बैटरी, छह रातें बाकी।","Sui 9 par. Chhah battiyan, chhah raatein.","Ginti shuru: 6 episodes ka wajah"),
+("18–24 s","m","बेटा, खाना ठंडा हो रहा है। जल्दी घर आ जा।","Maa radio ke peeche. Paani ki boondein upar tair rahi hain.","Is series ka khaas nishaan"),
+("24–28 s","a","माँ, मैं तो घर पर ही हूँ!","Ab Maa uske peeche hai. Use pata nahi.","Dekhne wala jaanta hai, Aarav nahi"),
+("28–33 s","m","बाहर बारिश है। स्वेटर पहन लेना।","Maa uske kaan ke paas jhukti hai. Pyaar bhi, dar bhi.","Sabse bada scene, thumbnail yahi"),
+("33–36 s","a","नहीं माँ, मत जाओ!","Ek minute khatam. Dial bujhta hai, Maa doobne lagti hai.","Emotional jhatka"),
+("36–42 s","p","आरव, इतनी रात को किससे बात कर रहे हो?","Darwaze par kaali parchhai.","Kaun hai?"),
+("42–45 s","a","पापा, रेडियो में माँ थीं।","Parchhai Papa ki thi. Aarav ki aankhein upar.","Saans lene ka pal"),
+("45–51 s","p","बेटा, ये रेडियो तो एक साल से बंद पड़ा है।","Radio ke peeche jaale aur kata hua taar.","Twist"),
+("51–56 s","","","Radio phir jalta hai. Maa ab Papa ke peeche hai.","Aakhri jhatka, agla episode dekhna padega")]
+B = "../node_modules/@fontsource/baloo-2/files/baloo-2-"
+font = "".join(f"@font-face{{font-family:Baloo;font-weight:{w};src:url({B}devanagari-{w}-normal.woff2);unicode-range:U+0900-097F,U+200C-200D}}@font-face{{font-family:Baloo;font-weight:{w};src:url({B}latin-{w}-normal.woff2);unicode-range:U+0000-00FF,U+2013}}" for w in (400, 700, 800))
+css = """*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0a0c10;color:#f2e9da;font-family:Baloo,sans-serif}
+.pg{padding:26px 34px 0;display:grid;grid-template-columns:1fr 1fr;gap:20px 30px}.pg h1{grid-column:1/3;font-size:38px;line-height:1.1;color:#ffb648;font-weight:700}
+.f{position:relative;height:752px;border-radius:14px;overflow:hidden}.f img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}.f b{position:absolute;left:0;top:0;background:#ffb648;color:#14100a;font-size:30px;line-height:1;padding:12px 16px 8px;border-radius:0 0 14px 0;font-weight:800}
+.c{position:absolute;left:16px;right:16px;bottom:18px;text-align:center;font-weight:800;font-size:40px;line-height:1.22;text-wrap:balance;-webkit-text-stroke:9px #0a0c10;paint-order:stroke fill}
+.t{margin-top:10px;font-size:28px;line-height:1.26}.w{color:#7fe6ee;font-size:25px;line-height:1.25;margin-top:4px}.s{color:#9c927f;font-size:24px}
+.cv{position:relative;height:1290px}.cv img{width:1080px;height:1290px;object-fit:cover;object-position:50% 30%}.cv:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 62%,#0a0c10 97%)}.cv div{position:absolute;z-index:2;left:0;right:0;text-align:center}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:0 34px}.who img{width:100%;height:400px;object-fit:cover;border-radius:14px;object-position:50% 42%}.who h3{font-size:34px;color:#ffb648;line-height:1.1;margin-top:10px}.who p{font-size:25px;line-height:1.28}"""
+who = [("0000.jpg", "Aarav, 10", "Peela kurta, gaal par patti, Maa ka diya taaveez"), ("0002.jpg", "Maa, 32", "Safed aankhein, laal bindi, nath, jhumke, mangalsutra"), ("0001.jpg", "Papa, 38", "Ghani moochh, jeb mein pen. Kuch chhupa rahe hain")]
+out = [f"<div class=cv><img src='{im(f'{P}/0006.jpg')}'><div style='bottom:96px;font-size:128px;line-height:1;font-weight:800;color:#ffb648;-webkit-text-stroke:12px #0a0c10;paint-order:stroke fill'>माँ का रेडियो</div><div style='bottom:30px;font-size:42px;font-weight:700'>मरी हुई माँ. रोज़ रात. सिर्फ़ एक मिनट.</div></div><div class=who>".replace('. रोज़', '। रोज़').replace('रात. ', 'रात। ').replace('मिनट.', 'मिनट।') + "".join(f"<div><img src='{im(f'{L}/{f}')}'><h3>{n}</h3><p>{d}</p></div>" for f, n, d in who) + "</div>"]
+for k in range(3): out.append(f"<div class=pg><h1>Episode 1: पहली रात &nbsp;{k+1}/3</h1>" + "".join(f"<div><div class=f><img src='{im(f'{P}/{i:04d}.jpg')}'><b>{i+1}</b>" + (f"<div class=c style='color:{C[A[i][1]]}'>{A[i][2]}</div>" if A[i][2] else "") + f"</div><div class=t><span class=s>{A[i][0]}</span>&nbsp; {A[i][3]}</div><div class=w>{A[i][4]}</div></div>" for i in range(k*4, k*4 + 4)) + "</div>")
+for i, b in enumerate(out): open(f"{O}/page{i+1}.html", "w").write(f"<!doctype html><meta charset=utf-8><style>{font}{css}</style>{b}")
