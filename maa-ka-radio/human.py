@@ -128,9 +128,9 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
             f = smooth(p[:, 1], nk[1] - .25*sc, nk[1] + .55*sc); thin = smooth(p[:, 1], nk[1] - .9*sc, nk[1])*(1 - smooth(p[:, 1], ch - .35*sc, ch + .05*sc)); near = np.hypot(p[:, 0], p[:, 2] - nk[2]) < 1.2*sc
             q = nk + (p - nk)*(1 + T["head"]*f)[:, None]; q[:, 0] = np.where(near, q[:, 0]*(1 - .22*thin), q[:, 0]); return q
         W0 = warp(P); D_ = {k: (warp(P + d) - W0)*T.get("expr", 1.0) for k, d in MD.items()}; E = warp(E); joint = {k: warp(v[None])[0] for k, v in joint.items()}; joint["eye.L____head"], joint["eye.R____head"] = E[E[:, 0] > 0].mean(0), E[E[:, 0] <= 0].mean(0); P = W0; k_ = (1 + T["head"])
-        dd = np.minimum(np.linalg.norm(P - joint["eye.L____head"], axis=1), np.linalg.norm(P - joint["eye.R____head"], axis=1))/(er*k_); wgt = smooth(dd, 1.9, 2.6)*(1 - smooth(dd, 4.2, 5.5))*(1 - smooth(M["lips"], .05, .3))*(P[:, 2] > joint["head____head"][2] + .3*sc)*(1 - smooth(-np.linalg.norm(V_nose(P, noseB_(P, E.mean(0), warp(mouth[None])[0])), axis=1)/sc, -.55, -.35))*T.get("soft", .6); wgt[13380:] = 0
+        dd = np.minimum(np.linalg.norm(P - joint["eye.L____head"], axis=1), np.linalg.norm(P - joint["eye.R____head"], axis=1))/(er*k_); wgt = smooth(dd, *T.get("relax", (1.9, 2.6)))*(1 - smooth(dd, 4.2, 5.5))*(1 - smooth(M["lips"], .05, .3))*(P[:, 2] > joint["head____head"][2] + .3*sc)*(1 - smooth(-np.linalg.norm(V_nose(P, noseB_(P, E.mean(0), warp(mouth[None])[0])), axis=1)/sc, -.55, -.35))*T.get("soft", .6); wgt[13380:] = 0
         ea, eb = np.r_[tri[:, 0], tri[:, 1], tri[:, 2]], np.r_[tri[:, 1], tri[:, 2], tri[:, 0]]; cnt = np.maximum(np.bincount(ea, minlength=N), 1)[:, None]
-        for _ in range(40): av = np.zeros_like(P); np.add.at(av, ea, P[eb]); P = P + (av/cnt - P)*(wgt*.6)[:, None]
+        for _ in range(T.get("passes", 40)): av = np.zeros_like(P); np.add.at(av, ea, P[eb]); P = P + (av/cnt - P)*(wgt*.6)[:, None]
         eL, eR = joint["eye.L____head"], joint["eye.R____head"]; eye = (eL + eR)/2; top = P[:13380, 1].max(); sc = (top - eye[1])/1.12; hc = np.array([0, eye[1] + .28*sc, joint["head____head"][2] + .15*sc])
     nb = normals(P, tri)
     def tang(v, p):
@@ -157,6 +157,8 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     if toon and toon.get("sculpt"):
         L_ = {"boy": dict(n=620, len=.66, seg=9, lift=.36, grav=.32, w=.105), "man": dict(n=620, len=.50, seg=8, lift=.16, grav=.10, w=.095), "long": dict(n=420, len=4.4, seg=20, lift=.05, grav=2.6, w=.115), "old": dict(n=90, len=.35, seg=6, lift=.3, grav=.2, w=.1)}[hair] | toon.get("locks", {}); H = []
         for s_ in strands(P, tri, hc, sc, [dict(mask=scalp, comb=toon.get("comb") and {"up": lambda p, n: tang(np.c_[(p[:, 0]/sc)*.8, 1.0 + 0*p[:, 1], -.35 + 0*p[:, 0]], p) + np.array([0, .8, -.1]), "bun": lambda p, n: tang(np.c_[-.2*p[:, 0]/sc, .25 + 0*p[:, 1], -1. + 0*p[:, 0]], p), "fall": down2}[toon["comb"]] or spec[0]["comb"], clump=0., **L_)], name): H.append((s_[0], s_[1], 1))
+        if toon.get("wet"):  # thin wet strands across the face
+            fm = scalp*(P[:, 2] > hc[2] + .2*sc)*(np.abs(P[:, 0]) < .8*sc); H += [(s_[0], s_[1], 1) for s_ in strands(P, tri, hc, sc, [dict(mask=fm, comb=down2, n=30, len=2.7, seg=20, lift=.02, grav=1.5, w=.034, clump=0.)], name)]
         front = np.where((P[:13380, 2] > hc[2] + .1*sc) & (P[:13380, 1] > mouthN[1] - 1.2*sc))[0]; nb2 = normals(P, tri); ftree = cKDTree(P[front])
         def proj(x, y):
             r2 = (P[front, 0] - x)**2 + (P[front, 1] - y)**2; zm = P[front, 2][r2 < max((.10*sc)**2, np.sort(r2)[4])].max(); w = np.exp(-r2/(2*(.05*sc)**2))*np.exp(-np.clip(zm - P[front, 2], 0, None)/(.05*sc)); w /= max(w.sum(), 1e-12); n = (nb2[front]*w[:, None]).sum(0); return np.array([x, y, (P[front, 2]*w).sum()]), n/np.linalg.norm(n)
@@ -248,7 +250,9 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     if solid:  # tuck the skin in where cloth covers it, so that it never shows through
         su_ = np.unique([i[0] for f in sf for i in f]); d1, i1 = cKDTree(shirt[su_]).query(P[:13380]); mv = np.array(sorted(set(moved))); ed_, ei = cKDTree(shirt[mv]).query(P[:13380]); out1 = ((shirt[su_][i1] - P[:13380])*nb[:13380]).sum(1); near_neck = np.isin(mv, neckloop[1])[ei]; cov = np.where(near_neck, smooth(shirt[mv][ei][:, 1] - P[:13380, 1], -.03, .12), smooth(ed_, .22, .55)*(out1 > .02)); P = P.copy(); P[:13380] -= nb[:13380]*((d1 < .7)*cov*(.04 + np.clip(.20 - out1, 0, .45)))[:, None]
         cv_ = in_[in_ < 13380]; lp = np.where(M["lips"][:13380] > .3)[0]; kk = smooth(cKDTree(P[lp]).query(P[cv_])[0]/sc, .06, .30)[:, None]; cc = P[cv_].mean(0); P[cv_] = P[cv_] + (cc - P[cv_])*kk*[.42, .25, .10]
-    add("skin", P, [f for f in BODY if not under(f)], VT, WM, D_, mk)
+    deep = np.full(N, -9.)
+    if solid: nl = shirt[np.array(sorted(neckloop[1]))]; dp_ = (nl[cKDTree(nl[:, [0, 2]]).query(P[:13380][:, [0, 2]])[1]][:, 1] - P[:13380, 1]); deep[:13380] = np.where(d1 < 1.1, dp_, -9.)  # skin well below the collar is never seen
+    add("skin", P, [f for f in BODY if not under(f) and not (min(deep[i[0]] for i in f) > -.01 and np.mean([deep[i[0]] for i in f]) > .07)], VT, WM, D_, mk)
     ew = np.zeros((len(E), len(order))); ew[E[:, 0] > 0, BI["eye.L"]] = 1; ew[E[:, 0] <= 0, BI["eye.R"]] = 1; add("eyes", E, ef, evt, ew)
     add("lash", P, group("eyelashes"), VT, WM, D_); deco or add("teeth", P, group("teeth"), VT, WM, D_); add("tongue", P, group("tongue"), VT, WM, D_); add("shirt", shirt, sf, VT, SW); tail, tf = garment(SKIRT, lambda Q: (Q[:, 1] < hip + .9) & (Q[:, 1] > hip - (3.4 if cloth == "kurta" else 1.5)), .22, 2, .05); add("tail", tail, tf if cloth != "blouse" else kf[:1], VT, WM); add("pant", skirt if cloth == "blouse" else pant, kf if cloth == "blouse" else pf, VT, WM)
     if deco:  # lashes, jewellery, collar, buttons: everything small that makes a person
@@ -277,12 +281,12 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
             return np.array(Q), [[(i*k + j, 0), ((i + 1)*k + j, 0), ((i + 1)*k + (j + 1) % k, 0), (i*k + (j + 1) % k, 0)] for i in range(k//2) for j in range(k)]
         tf_ = group("teeth"); tid = np.unique([i[0] for f in tf_ for i in f]); D2 = {k: v.copy() for k, v in D_.items()}; GP = P.copy(); TQ, TF, TW, TM = [], [], [], {k: [] for k in D_}
         for ids, dn in ((tid[:len(tid)//2], -1), (tid[len(tid)//2:], 1)):  # a row of single teeth on each gum
-            A_ = P[ids]; y0, y1 = A_[:, 1].min(), A_[:, 1].max(); zb = A_[:, 2].min(); hw = np.abs(A_[:, 0]).max(); dp = A_[:, 2].max() - zb; GP[ids] = (A_ - [0, 0, zb])*([.84, 1, .88] if fine else [.60, .6, .62]) + [0, (y1 if dn < 0 else y0)*.4 - dn*.03 + (.12*sc if dn < 0 else -.07*sc) if solid else -dn*.03, zb]
+            A_ = P[ids]; y0, y1 = A_[:, 1].min(), A_[:, 1].max(); zb = A_[:, 2].min(); gu = toon.get("gumup", 0)*sc if solid and dn < 0 else 0; hw = np.abs(A_[:, 0]).max(); dp = A_[:, 2].max() - zb; GP[ids] = (A_ - [0, 0, zb])*([.84, 1, .88] if fine else [.60, .6, .62]) + [0, (y1 if dn < 0 else y0)*.4 - dn*.03 + (.12*sc + gu if dn < 0 else -.07*sc) if solid else -dn*.03, zb]
             hw, zb = (hw, zb) if fine else (hw*.74, zb - .07*sc); th = np.linspace(0, np.pi/2, 200); cur = np.c_[hw*.94*np.sin(th)**.9, zb + dp*.95*np.cos(th)**.75]; sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(cur, axis=0), axis=1))]; at = 0.
             for wd_, ht in (((.125, 1.), (.098, .88), (.108, .96), (.10, .84), (.10, .80), (.12, .72))[:None if fine else 3] if dn < 0 else ((.080, .80), (.088, .82), (.100, .80))):
                 wd_ = wd_*hw/(.31 if fine else .26); m_ = at + wd_/2; at += wd_*1.02; x_, z_ = np.interp(m_, sl, cur[:, 0]), np.interp(m_, sl, cur[:, 1]); x2, z2 = np.interp(m_ + .01, sl, cur[:, 0]), np.interp(m_ + .01, sl, cur[:, 1]); tg = np.array([x2 - x_, 0, z2 - z_]); tg /= np.linalg.norm(tg)
                 for s_ in (1, -1):
-                    t3 = tg*[s_, 1, 1]; n3_ = np.cross(t3, [0, 1., 0]); H_ = (y1 - y0)*(.62 if fine else .52)*ht; top_ = (y1 - .05 if dn < 0 else y0 + .05) + (0 if fine else .12*sc if dn < 0 else -.07*sc); c_ = np.array([x_*s_, top_ + dn*H_*.5, z_]); base_i = len(TQ); se = lambda a, e: np.sign(a)*np.abs(a)**e
+                    t3 = tg*[s_, 1, 1]; n3_ = np.cross(t3, [0, 1., 0]); H_ = (y1 - y0)*(.62 if fine else .52)*ht; top_ = (y1 - .05 if dn < 0 else y0 + .05) + (0 if fine else toon.get("gumline", .12)*sc if dn < 0 else -.07*sc); c_ = np.array([x_*s_, top_ + dn*H_*.5, z_]); base_i = len(TQ); se = lambda a, e: np.sign(a)*np.abs(a)**e
                     for i in range(7):
                         ph_ = (i/6 - .5)*np.pi
                         for j in range(12): a = j/12*2*np.pi; TQ.append(c_ + t3*wd_*.5*se(np.cos(a), .55)*se(np.cos(ph_), .35)*(1 + .07*dn*np.sin(ph_)) + n3_*.045*se(np.sin(a), .7)*se(np.cos(ph_), .5) + np.array([0, H_*.56*se(np.sin(ph_), .8), 0]))
@@ -332,10 +336,18 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
             ring = neckring(front_y + .40, .95, .05); [items.append(("bead", *blob(p_, .040 if i % 2 else .030, k=6))) for i, p_ in enumerate(ring)]; c = ring[len(ring)//2]; items += [("gold", *blob(c + [x_, -.10, .04], .085, flat=.5)) for x_ in (-.09, .09)]; items.append(("red", *blob(c + [0, -.04, .06], .04)))
         grouped = {}
         src_ = np.concatenate([P[:13380], shirt[su]]); wsrc = np.concatenate([WM[:13380], SW[su]]); ts = cKDTree(src_)
-        for lst, face_ in ((items, 0), (faceb, 1)):
+        rigid = []
+        if solid and toon.get("glasses"):  # spectacles
+            er_ = er*(1 + toon["eye"])*(1 + toon["head"]); zf = E[:, 2].max() + .16*sc; rr = er_*1.62; fr = .032*sc
+            for s_, c0 in ((1, eL), (-1, eR)):
+                a_ = np.arange(40)/40*2*np.pi; ring = np.c_[c0[0] + s_*.10*er_ + rr*1.06*np.sign(np.cos(a_))*np.abs(np.cos(a_))**.82, c0[1] - .10*er_ + rr*.88*np.sign(np.sin(a_))*np.abs(np.sin(a_))**.82, np.full(40, zf)]; ring[:, 2] -= np.clip((ring[:, 0] - c0[0])*s_, 0, None)*.28; rigid.append(("frame", *tube(ring, fr, True)))
+                rigid.append(("lens", np.r_[[ring.mean(0)], ring], [[(0, 0), (1 + i, 0), (1 + (i + 1) % 40, 0), (1 + (i + 1) % 40, 0)] for i in range(40)]))
+                e3 = np.where((ear[:13380] > .5)*(P[:13380, 0]*s_ > 0))[0]; et = P[e3[P[e3, 1].argmax()]]; o3 = ring[np.argmax(ring[:, 0]*s_)]; rigid.append(("frame", *tube([o3 + [0, .12*sc, 0], [et[0] + s_*.02*sc, o3[1] + .16*sc, (o3[2] + et[2])/2 + .2*sc], [et[0] + s_*.02*sc, et[1] - .02*sc, et[2] + .1*sc], [et[0], et[1] - .2*sc, et[2] - .12*sc]], fr*.85)))
+            xi = abs(eL[0]) + .10*er_ - rr*1.04; rigid.append(("frame", *tube([[-xi, eye[1] + .1*er_, zf], [-xi*.4, eye[1] + .28*er_, zf + .05*sc], [xi*.4, eye[1] + .28*er_, zf + .05*sc], [xi, eye[1] + .1*er_, zf]], fr*.9)))
+        for lst, face_ in ((items, 0), (faceb, 1), (rigid, 2)):
             for nm, Q, fs in lst: a = grouped.setdefault(nm, [[], [], [], []]); wi = wsrc[ts.query(Q, k=8)[1]].mean(1); a[3].append(np.tile(wi.mean(0), (len(Q), 1)) if nm in ("silver", "gold", "bead", "red", "button") else wi); b0 = sum(len(x) for x in a[0]); a[0].append(Q); a[1] += [[(i + b0, 0) for i, _ in f] for f in fs]; a[2].append(np.full(len(Q), face_))
         for nm, (Qs, fs, fl_, ws) in grouped.items():
-            Q = np.concatenate(Qs); fl_ = np.concatenate(fl_)[:, None]; w = np.concatenate(ws); ni = skt.query(Q, k=8)[1]; hw_ = np.zeros_like(w); hw_[:, BI["head"]] = 1; add(nm, Q, fs, zu, w*(1 - fl_) + hw_*fl_, {k: D_[k][ni].mean(1)*fl_ for k in D_})
+            Q = np.concatenate(Qs); fl_ = np.concatenate(fl_)[:, None]; mo_ = (fl_ == 1)*1.; fl_ = np.minimum(fl_, 1); w = np.concatenate(ws); ni = skt.query(Q, k=8)[1]; hw_ = np.zeros_like(w); hw_[:, BI["head"]] = 1; add(nm, Q, fs, zu, w*(1 - fl_) + hw_*fl_, {k: D_[k][ni].mean(1)*mo_ for k in D_})
     if solid: add("cap", cap, [f for f in BODY if np.mean([scalp[i[0]] for i in f]) > .75], VT, WM, D_)
     if extra_parts or piping:
         zu = np.zeros((20000, 2)); grouped = {}
@@ -365,7 +377,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
         add("veil", Q, fs, uvv, sw, None, mk2)
     pos = np.concatenate(verts["pos"]); g0 = P[:13380, 1].min(); z = lambda a: (a - [0, g0, 0])*.1
     # strands follow the head
-    A = [z(a) for a, _, _ in H]; hw = [w*.1 for _, w, _ in H]; rootn = [a.shape for a in A]; buf = []; meta = {"parts": parts, "bones": [[b, BI.get(up(RIG["bones"][b]["parent"])) if RIG["bones"][b]["parent"] else -1, z(joint[RIG["bones"][b]["head"]]).round(5).tolist()] for b in order], "hair": [[int(a.shape[0]), int(a.shape[1]), float(w[0]), int(h_t[2])] for a, w, h_t in zip(A, hw, H)], "eye": z(eye).tolist(), "size": float(sc*.1), "head": z(hc).tolist(), "views": {}}; n = 0
+    A = [z(a) for a, _, _ in H]; hw = [w*.1 for _, w, _ in H]; rootn = [a.shape for a in A]; buf = []; meta = {"parts": parts, "bones": [[b, BI.get(up(RIG["bones"][b]["parent"])) if RIG["bones"][b]["parent"] else -1, z(joint[RIG["bones"][b]["head"]]).round(5).tolist()] for b in order], "hair": [[int(a.shape[0]), int(a.shape[1]), float(w[0]), int(h_t[2])] for a, w, h_t in zip(A, hw, H)], "eye": z(eye).tolist(), "size": float(sc*.1), "mouth": z(P[:13380][M["lips"][:13380] > .6].mean(0)).tolist(), "head": z(hc).tolist(), "views": {}}; n = 0
     def put(k, a, t):
         nonlocal n
         a = np.ascontiguousarray(a, t); raw = a.tobytes(); raw += b"\0"*(-len(raw) % 4); meta["views"][k] = [n, a.size, str(a.dtype)]; buf.append(raw); n += len(raw)
@@ -394,9 +406,11 @@ OPT = {
  "s3/papa": lambda: build("s3/papa", "m", {"young": .8, "old": .2}, body=FAT, extra=LIP + both("cheek/?-cheek-volume-incr", .6), hair="man", cloth="shirt", toon=dict(sculpt=1, soft=1., head=.44, eye=.28, apart=.18, open=.5, nose=.50, mouth=.0, jaw=.22, skull=-.03, brow=1.5, arch=.15, stache=1.35, curl=1)),
 }; CAST |= OPT
 # the chosen cartoon cast: soft film faces with all the small things on them
-OPT["hero/aarav"] = lambda: build("hero/aarav", "m", {"child": .96, "young": .04}, body=AVG, extra=LIP + both("cheek/?-cheek-volume-incr", .75), hair="boy", toon=dict(sculpt=1, soft=1., head=.66, eye=.60, apart=.40, open=.95, nose=-.40, mouth=-.18, jaw=-.10, skull=.08, brow=.9, browy=1.12, tilt=-.28, locks=dict(len=.50, lift=.42)))
-OPT["hero/maa"] = lambda: build("hero/maa", "f", {"young": 1.}, body="averagemuscle-minweight", extra=LIP, hair="long", cloth="blouse", toon=dict(sculpt=1, soft=1., head=.50, eye=.52, apart=.35, open=.7, nose=-.36, mouth=-.06, jaw=-.20, skull=.05, brow=.55, browy=1.25, tilt=-.32))
-OPT["hero/papa"] = lambda: build("hero/papa", "m", {"young": .72, "old": .28}, body=AVG, extra=LIP + both("cheek/?-cheek-volume-decr", .3), hair="man", cloth="shirt", toon=dict(sculpt=1, soft=1., head=.46, eye=.42, apart=.28, open=.65, nose=.30, mouth=-.03, jaw=.08, skull=.0, brow=1.25, tilt=-.25, stache=1.2, curl=.35))
+BAG = [("eyes/?-eye-bag-decr", 1.), ("eyes/?-eye-bag-in", .6)]
+bags = lambda k=1.: [x for n, w in BAG for x in both(n, w*k)]
+OPT["hero/aarav"] = lambda: build("hero/aarav", "m", {"child": 1.}, body=AVG, extra=LIP + bags() + both("cheek/?-cheek-volume-incr", .7) + [("head/head-round", .5), ("chin/chin-height-decr", .6)], hair="boy", toon=dict(sculpt=1, soft=1., relax=(1.80, 2.25), passes=70, head=.64, eye=.56, apart=.36, open=.75, nose=-.45, mouth=-.22, jaw=-.10, skull=.04, brow=.8, browy=1.18, arch=.34, tilt=-.30, locks=dict(len=.50, lift=.42)))
+OPT["hero/maa"] = lambda: build("hero/maa", "f", {"young": .9, "old": .1}, body=THIN, extra=LIP + bags(.5) + both("cheek/?-cheek-volume-decr", .9) + both("cheek/?-cheek-bones-incr", .7) + [("head/head-oval", .5)], hair="long", cloth="blouse", toon=dict(sculpt=1, soft=1., wet=1, relax=(1.55, 2.1), passes=60, head=.50, eye=.50, apart=.33, open=.9, nose=-.30, mouth=.12, jaw=-.20, skull=.05, brow=.45, browy=1.30, tilt=-.45))
+OPT["hero/papa"] = lambda: build("hero/papa", "m", {"young": .70, "old": .30}, body=AVG, extra=LIP + bags(.3) + [("head/head-square", .35), ("chin/chin-width-incr", .4), ("chin/chin-height-decr", .4)], hair="man", cloth="shirt", toon=dict(sculpt=1, soft=1., glasses=1, gumline=.42, gumup=.42, relax=(1.62, 2.1), passes=70, head=.46, eye=.36, apart=.24, open=.6, nose=.18, mouth=-.06, jaw=.10, skull=.0, brow=1.1, browy=1.55, tilt=-.20, stache=.95))
 CAST |= OPT
 REAL = "--real" in sys.argv; sys.argv = [a for a in sys.argv if a != "--real"]  # look B: true proportions, every fine detail
 if REAL: build_ = build; build = lambda *a, **k: build_(*a, **{**k, "toon": None})
