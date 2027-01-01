@@ -3,3 +3,4 @@ dist/
 work/
 __pycache__/
 *-preview.mp4
+*.tmp.html
