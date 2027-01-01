@@ -28,6 +28,7 @@ for i, t in enumerate((34.25, 34.85, 35.5)): step(t, .26, i, .1, .85, 0)
 sfx("creak", 33.92, .9, .35, a=.1, d=1.3, rate=.95); sfx("cloth", 41.6, .25, .05, d=.8); gasp(51.35, .0001, 0, .1); sfx("gasps", 51.25, .5, .15, a=0, d=.7, rate=.72, lo=150)
 # ---- Maa: water, glass and a cold breath
 for t0, t1 in ((16.85, 21.35), (23.95, 30.5), (50.7, 53.75)): bed("drops", t0, t1, .11, rev=.6); bed("wine_glass", t0, t1, .035, bus=mu, rev=.6)
+sfx("crystal_2", 2.28, .22, .6, bus=mu); sfx("timp_hit", 2.28, .40, .35, bus=mu)
 for t in (8.0, 16.85, 23.97, 50.72): sfx("timp_hit", t, .62, .35, bus=mu); sfx("crystal_1", t + .03, .24, .6, bus=mu); sfx("squelch", t + .25, .28, .4, a=1.0, d=.35, rate=.8)
 for t in (15.15, 22.7): sfx("cymbal_swell", t, .22, .4, bus=mu, d=1.5)
 sfx("squelch", 26.55, .40, .3, .3, a=1.6, d=.4, rate=.75); sfx("cloth", 26.45, .30, .2, .3, d=.7, rate=.8)

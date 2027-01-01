@@ -67,8 +67,10 @@ const W = +(new URLSearchParams(location.search).get('w') || 540), Q0 = new URLS
     14: (u, d, T) => { const q = Math.pow(u / d, 2.2); maa.uGrin.value = 1; maa.face({ open: .7 + .75 * q, smile: .6, down: 1.2, sneer: .7 }); maa.g.position.z = .30 - .62 * q; maa.g.position.x += .012 * Math.sin(u * 71); maa.g.position.y += .010 * Math.sin(u * 83) - .03 * q; turn(maa, -.12 * q, .05 * Math.sin(u * 60), .22 * Math.sin(u * 27)); glitch = .25 + .6 * hit(u, 0, .15) + .5 * q; return [0]; },
   };
   if (EP) {
-    const nine = ACT[11], lean = (u, a, b, p, q) => p + (q - p) * ss(u, a, b);
+    const first = ACT[0], nine = ACT[11], lean = (u, a, b, p, q) => p + (q - p) * ss(u, a, b);
     Object.assign(ACT, {
+      // in the silence after "beta..." the lamp sinks and she is standing there for a moment
+      0: (u, d, T) => { const cap = first(u, d, T), k = flick(u, 2.25, .35) * (1 - ss(u, 3.12, 3.22)); if (k > .03) { P(maa, .10, .0, -1.16, 0); maa.face(mood({ open: .12 }, ['rona', .7])); turn(maa, .16, 0, .22 * ss(u, 2.3, 3.1)); amber.intensity *= 1 - .6 * k; rim.position.set(.55, 1.75, -1.5); rim.intensity = 2.6 * k; her.position.set(.5, 1.6, -.45); her.intensity = 1.5 * k; } glitch = .6 * hit(u, 2.25, .2) + .7 * hit(u, 3.14, .2); return cap; },
       3: (u, d, T) => { rd.set(T, 1, 6, 9); const b = cam.userData.at, q = ss(u, 1.6, 4.6); b[0] = lean(q, 0, 1, -.03, -.13); b[1] = lean(q, 0, 1, .76, .68); push(.30 + .16 * q, u, d); glitch = .35 * hit(u, .05, .2); return [0]; },
       17: (u, d, T) => { boy.uTear.value = 1; boy.face(mood({ open: .06 + talk(), look: [.02, .02] }, ['rona', .75], ['cheekh', .45])); turn(boy, -.06 + .05 * Math.sin(u * 9), .05 * Math.sin(u * 4)); boy.g.position.z -= .07 * ss(u, .1, .9); push(.16, u, d, 1.6); return [0]; },
       7: (u, d, T) => { const pw = u < .75 ? 1 : u < 1.05 ? (Math.sin(u * 90) > 0 ? .7 : .05) : 0; rd.set(T, pw, u < 1.05 ? 5.5 : 5, 9); amber.intensity *= pw; rings.userData.k = pw; show(u < .62 && Math.sin(u * 70) > -.35 ? 1 - .5 * ss(u, 0, .6) : 0); maa.face(mood({}, ['rona', 1])); maa.g.position.z -= .25 * ss(u, 0, .6); glitch = u < .7 ? .55 : .5 * hit(u, 1.05, .15); boy.uTear.value = 1; push(.16, u, d); return [0]; },
