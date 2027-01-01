@@ -12,6 +12,7 @@ const R = .36;
 function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
 // clothes: u runs around the body, v from hem (0) to neck (1)
 const CLOTH = {
+  kamla: () => { const t = CLOTH.tara(), c = document.createElement('canvas'); c.width = t.image.width; c.height = t.image.height; const g = c.getContext('2d'); g.filter = 'hue-rotate(118deg) saturate(1.25) brightness(.92)'; g.drawImage(t.image, 0, 0); const k = t.clone(); k.image = c; k.needsUpdate = true; return k; },
   tara: () => canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#23857e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) for (let j = 0; j < 7; j++) { const x = (i + (j % 2) / 2) * 64, y = 20 + j * 58; g.fillStyle = '#f3c457'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(x + 8 * Math.cos(k * 1.047), y + 8 * Math.sin(k * 1.047), 5, 3, k * 1.047, 0, 7); g.fill(); } g.fillStyle = '#e4453f'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); } g.fillStyle = '#c8302f'; g.fillRect(0, h - 74, w, 74); g.fillStyle = '#f6c84e'; g.fillRect(0, h - 80, w, 7); g.fillRect(0, h - 12, w, 7); for (let i = 0; i < 32; i++) { g.beginPath(); g.moveTo(i * 32, h - 18); g.lineTo(i * 32 + 16, h - 66); g.lineTo(i * 32 + 32, h - 18); g.fill(); } }),
   golu: () => canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f2b51f'; g.fillRect(0, 0, w, h); for (let y = 0; y < 512; y += 8) { g.fillStyle = y % 16 ? 'rgba(120,60,0,.18)' : 'rgba(255,240,170,.18)'; g.fillRect(0, y, w, 3); } g.fillStyle = '#d8462f'; g.fillRect(0, 210, w, 34); g.fillRect(0, 300, w, 34); g.fillStyle = '#fff4d6'; g.fillRect(0, 250, w, 44); }),
   dadi: () => canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#c98429'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a2b1c'; for (let i = 0; i < 24; i++) for (let j = 0; j < 10; j++) { g.beginPath(); g.arc((i + (j % 2) / 2) * 43, 14 + j * 46, 5, 0, 7); g.fill(); } g.fillStyle = '#6a2140'; g.fillRect(0, h - 60, w, 60); g.fillStyle = '#ffd766'; g.fillRect(0, h - 66, w, 6); }),
@@ -88,7 +89,7 @@ export function person(o) {
   for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), th = Math.acos(y / (R * 1.055)), ph = Math.atan2(z, x), k = 1 + Math.min(1, th * 1.6) * (.016 * Math.sin(ph * 23 + Math.sin(ph * 3) * 2) + .008 * Math.sin(ph * 51)) + .012 * Math.exp(-((th - 1.45) ** 2) / .05); cp.setXYZ(i, x * k, y * k, z * k); }
   cg.computeVertexNormals();
   const cap = mesh(cg, hair, [0, .012, -.012], [1.02, 1, 1], [-.6, 0, 0]); head.add(cap);
-  if (o.kind === 'tara') {
+  if (o.kind === 'tara' || o.kind === 'kamla') {
     fringe(head, hair, .16, [[-.12, .66], [-.36, .56], [-.60, .47], [-.84, .33], [-1.08, .10], [-1.30, -.28, .045], [.42, .64], [.66, .52], [.90, .34], [1.12, .06], [1.32, -.30, .045]], .062);
     for (const s of [-1, 1]) head.add(mesh(ball(.021), mat('#ffd45e', { metalness: .9, roughness: .2 }), [s * .378, -.095, .02]), mesh(new THREE.ConeGeometry(.02, .04, 10), mat('#ffd45e', { metalness: .9, roughness: .2 }), [s * .378, -.128, .02]));
     head.add(mesh(capsule(.008, .1), hair, [.05, .4, 0], 1, [0, 0, -.7]), mesh(capsule(.007, .09), hair, [-.09, .39, -.02], 1, [0, 0, .8]));
@@ -97,7 +98,10 @@ export function person(o) {
     for (let i = 0; i < 6; i++) o.braid.add(mesh(ball(.062 - i * .005), hair, [.02 + (i % 2) * .018, -i * .075, .02 + i * .022], [1, .8, .9]));
     o.braid.add(mesh(new THREE.TorusGeometry(.034, .016, 8, 18), mat('#e02235'), [.03, -.44, .14], 1, [1.4, 0, 0]), mesh(ball(.04), hair, [.03, -.5, .15], [.8, 1.4, .8]));
     const sc = mat('#d3182b', { roughness: .95 });
-    g.add(mesh(new THREE.TorusGeometry(.135, .055, 14, 32), sc, [0, .87, .01], [1.1, 1, 1.1], [Math.PI / 2 + .1, 0, 0]), mesh(capsule(.05, .22), sc, [-.09, .69, .18], [1, 1, .4], [-.2, 0, -.1]));
+    if (o.kind === 'tara') g.add(mesh(new THREE.TorusGeometry(.135, .055, 14, 32), sc, [0, .87, .01], [1.1, 1, 1.1], [Math.PI / 2 + .1, 0, 0]), mesh(capsule(.05, .22), sc, [-.09, .69, .18], [1, 1, .4], [-.2, 0, -.1]));
+  }
+  if (o.kind === 'kamla') { // round gold glasses, and a second braid
+    const gl = mat('#a88436', { metalness: .8, roughness: .3 }); for (const s of [-1, 1]) head.add(mesh(new THREE.TorusGeometry(.123, .0085, 10, 44), gl, [s * .14, .0, .368], 1, [0, s * .12, 0]), mesh(capsule(.006, .3), gl, [s * .315, .01, .21], 1, [Math.PI / 2, 0, s * .1])); head.add(mesh(capsule(.007, .03), gl, [0, .01, .385], 1, [0, 0, Math.PI / 2])); const b2 = o.braid.clone(); b2.position.x = -.31; head.add(b2);
   }
   if (o.kind === 'golu') {
     for (let i = 0; i < 9; i++) { const u = i / 8 * 2 - 1; head.add(mesh(new THREE.ConeGeometry(.062, .17, 10), hair, [u * .27, .225 - Math.abs(u) * .05, .325 - u * u * .15], [1, 1, .5], [2.75, 0, u * .7 + (i % 2) * .3])); }
