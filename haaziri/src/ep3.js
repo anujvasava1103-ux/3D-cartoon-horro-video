@@ -4,9 +4,9 @@ import { mat, mesh, ball, person, masterji } from './characters.js';
 
 export const FLASH3 = [.7, 9.6, 13.3, 16.95, 38.9];
 // inner ends of brows and lids go up: frightened instead of angry
-const sad = (p, k = -.50) => p.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * k; p.eyes[i].lid.rotation.z = (i ? 1 : -1) * k * .7; });
-const rest = p => { p.g.rotation.set(0, 0, 0); p.g.scale.setScalar(1); p.head.rotation.set(0, 0, 0); p.L.g.rotation.set(0, 0, -.16); p.R.g.rotation.set(0, 0, .16); p.L.e.rotation.set(-.2, 0, 0); p.R.e.rotation.set(-.2, 0, 0); p.eyes.forEach(e => { e.lid.rotation.z = 0; }); };
-const run = (p, a, k = 1) => { p.L.g.rotation.x = Math.sin(a) * .9 * k; p.R.g.rotation.x = -Math.sin(a) * .9 * k; p.L.e.rotation.x = p.R.e.rotation.x = -.9 * k; p.g.position.y = Math.abs(Math.sin(a)) * .06 * k; p.g.rotation.z = Math.sin(a) * .05 * k; };
+export const sad = (p, k = -.50) => p.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * k; p.eyes[i].lid.rotation.z = (i ? 1 : -1) * k * .7; });
+export const rest = p => { p.g.rotation.set(0, 0, 0); p.g.scale.setScalar(1); p.head.rotation.set(0, 0, 0); p.L.g.rotation.set(0, 0, -.16); p.R.g.rotation.set(0, 0, .16); p.L.e.rotation.set(-.2, 0, 0); p.R.e.rotation.set(-.2, 0, 0); p.eyes.forEach(e => { e.lid.rotation.z = 0; }); };
+export const run = (p, a, k = 1) => { p.L.g.rotation.x = Math.sin(a) * .9 * k; p.R.g.rotation.x = -Math.sin(a) * .9 * k; p.L.e.rotation.x = p.R.e.rotation.x = -.9 * k; p.g.position.y = Math.abs(Math.sin(a)) * .06 * k; p.g.rotation.z = Math.sin(a) * .05 * k; };
 
 export function classroom(o) {
   const { env, sky, tex, speck, wood, box, glow, spot, rain, cast, setCam, shake, flash, lip, blink, wob, seg, mix, ease, cl, rnd, F, fx } = o;
