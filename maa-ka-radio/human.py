@@ -95,7 +95,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     scalp *= 1 - smooth(ear, .12, .3)
     brow = np.zeros(N)
     for s, e in (("L", eL), ("R", eR)):
-        x = np.abs(P[:, 0] - 0)/abs(e[0]); y = (P[:, 1] - e[1])/sc; side = np.sign(P[:, 0]) == np.sign(e[0]); c = np.interp(x, [.35, .75, 1.25, 1.75], [.265, .315, .325, .265]); brow = np.maximum(brow, side*(smooth(x, .36, .55)*(1 - smooth(x, 1.5, 1.8)))*(1 - smooth(np.abs(y - c), .005, .055 if gender == "m" else .035))*(P[:, 2] > eye[2] - .3*sc))
+        x = np.abs(P[:, 0] - 0)/abs(e[0]); y = (P[:, 1] - e[1])/sc; side = np.sign(P[:, 0]) == np.sign(e[0]); c = np.interp(x, [.35, .75, 1.25, 1.75], [.265, .315, .325, .265]); brow = np.maximum(brow, side*(smooth(x, .36, .55)*(1 - smooth(x, 1.42, 1.62)))*(1 - smooth(np.abs(y - c), .005, .055 if gender == "m" else .035))*(P[:, 2] > eye[2] - .3*sc))
     brow[13380:] = 0; mouth = P[M["lips"] > .6].mean(0); lipT = P[M["lips"] > .6][:, 1].max(); noseB = P[:13380][np.abs(P[:13380, 0]) < .1][:, 2].argmax()
     mus = smooth(P[:, 1], lipT - .02*sc, lipT + .05*sc)*(1 - smooth(P[:, 1], lipT + .12*sc, lipT + .18*sc))*(1 - smooth(np.abs(P[:, 0])/sc, .30, .44))*(P[:, 2] > mouth[2] - .35*sc)*(1 - smooth(M["lips"], .25, .5)); mus[13380:] = 0
     stub = smooth(-(P[:, 1] - lipT)/sc, -.25, .05)*(P[:, 1] > joint["jaw____tail"][1] - .5*sc)*(aa < 1.4)*(1 - smooth(M["lips"], .2, .5)); stub[13380:] = 0
@@ -109,7 +109,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     def browc(p, n): return np.c_[side(p)*1., .25 - .55*np.abs(p[:, 0])/abs(eL[0]) + 0*p[:, 1], -.25*np.abs(p[:, 0])/abs(eL[0])]
     def down(p, n): return np.c_[side(p)*.45, -1. + 0*p[:, 1], .12 + 0*p[:, 0]]
     spec = {"boy": [dict(mask=scalp, n=9000, comb=boy, len=.62, seg=7, lift=.55, grav=.35, w=.0125, clump=.5)], "man": [dict(mask=scalp, n=8500, comb=back, len=.60, seg=6, lift=.10, grav=.16, w=.012, clump=.35)], "long": [dict(mask=scalp, n=9000, comb=part, len=4.6, seg=18, lift=.05, grav=2.6, w=.015, clump=.55)], "old": [dict(mask=scalp*smooth(aa, .7, 1.2), n=4200, comb=back, len=.35, seg=5, lift=.3, grav=.2, w=.011)]}[hair]
-    spec.append(dict(mask=brow, n=520 if gender == "m" else 330, comb=browc, len=.085, seg=3, lift=.12, grav=0., w=.0060, clump=.1))
+    spec.append(dict(mask=brow, n=430 if gender == "m" else 380, comb=browc, len=.070, seg=3, lift=.12, grav=0., w=.0060, clump=.1))
     if hair in ("man", "old"): spec.append(dict(mask=mus, n=1300, comb=down, len=.075, seg=3, lift=.15, grav=.35, w=.0065, clump=.15))
     H = strands(P, tri, hc, sc, spec, name)
     # clothes: the offset hull, loosened, smoothed, with gathered folds
@@ -142,6 +142,20 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     rows, es, evt, ef = EYE; vi = rows[:, :3].astype(int); b = rows[:, 3:6]; o = rows[:, 6:9]; s = np.array([abs(P[es[k][0]][k] - P[es[k][1]][k])/es[k][2] for k in range(3)]); E = (P[vi]*b[:, :, None]).sum(1) + o*s
     ew = np.zeros((len(E), len(order))); ew[E[:, 0] > 0, BI["eye.L"]] = 1; ew[E[:, 0] <= 0, BI["eye.R"]] = 1; add("eyes", E, ef, evt, ew)
     add("lash", P, group("eyelashes"), VT, WM, MD); add("teeth", P, group("teeth"), VT, WM, MD); add("tongue", P, group("tongue"), VT, WM, MD); add("shirt", shirt, sf, VT, WM); tail, tf = garment(SKIRT, lambda Q: (Q[:, 1] < hip + .9) & (Q[:, 1] > hip - (3.4 if cloth == "kurta" else 1.5)), .22, 2, .05); add("tail", tail, tf if cloth != "blouse" else kf[:1], VT, WM); add("pant", skirt if cloth == "blouse" else pant, kf if cloth == "blouse" else pf, VT, WM)
+    if cloth == "blouse":  # the end of the saree, drawn over the head and hanging like a shroud
+        nr, na = 70, 96; A0 = np.linspace(-np.pi, np.pi, na, endpoint=False) + np.pi/na; ys = np.concatenate([top + .20 - .42*np.linspace(0, 1, 10)**2, np.linspace(top - .32, hip - 3.2, nr - 10)]); ax = np.array([0, hc[2] - .15*sc]); pts = np.concatenate([P[:13380], H[0][0][:, ::3].reshape(-1, 3)]); pts = pts[np.abs(pts[:, 0]) < ux*.62]
+        pa = np.arctan2(pts[:, 0] - ax[0], pts[:, 2] - ax[1]); pr = np.hypot(pts[:, 0] - ax[0], pts[:, 2] - ax[1]); Rr = np.zeros((nr, na)); ai = ((pa + np.pi)/(2*np.pi)*na).astype(int) % na
+        for i, y in enumerate(ys):
+            k = np.abs(pts[:, 1] - y) < .14
+            if k.any(): np.maximum.at(Rr[i], ai[k], pr[k])
+        for i in range(1, nr): Rr[i] = np.maximum(Rr[i], Rr[i - 1] - .045)
+        for _ in range(7): Rr = np.maximum(Rr, .25*(np.roll(Rr, 1, 1) + np.roll(Rr, -1, 1)) + .5*Rr); Rr[1:-1] = .25*Rr[:-2] + .5*Rr[1:-1] + .25*Rr[2:]
+        d = np.clip((top - ys)/(top - hip), 0, 1.4)[:, None]; Rr = Rr + .10 + d*(.10*np.sin(A0*17) + .07*np.sin(A0*29 + 2*d) + .05*np.sin(A0*7 + 5*d)); dome = np.sqrt(1 - (1 - np.clip((top + .20 - ys)/1.15, 0, 1))**2); lim = Rr[np.argmin(np.abs(ys - (top - 1.0)))]; Rr = np.where(dome[:, None] < 1, lim*dome[:, None] + .005, Rr)
+        gap = np.interp((ys - eye[1])/sc, [-9, -3.2, -1.6, -.9, 0, .55, .95, 1.1], [.10, .25, .62, .74, .74, .66, .35, 0]); Ag = np.stack([np.interp(A0, [-np.pi, np.pi], [-np.pi + 0, np.pi]) for _ in ys]); sg = np.sign(Ag); Ag = sg*(gap[:, None] + (np.abs(Ag))*(np.pi - gap[:, None])/np.pi)
+        src = np.stack([np.interp(a, A0, r, period=2*np.pi) for a, r in zip(Ag, Rr)]); Q = np.stack([ax[0] + np.sin(Ag)*src, np.repeat(ys[:, None], na, 1), ax[1] + np.cos(Ag)*src], -1).reshape(-1, 3); uvv = np.stack([np.broadcast_to(np.abs(Ag)*3, src.shape), np.repeat(ys[:, None], na, 1)], -1).reshape(-1, 2)
+        sw = np.zeros((nr*na, len(order))); h_ = np.repeat(smooth(ys, neck[1] - .6, neck[1] + 1.0)[:, None], na, 1).ravel(); sw[:, BI["head"]] = h_; sw[:, BI["spine01"]] = 1 - h_; edge = np.exp(-(np.abs(A0)/.16)**2); mk2 = np.zeros((nr*na, 4)); mk2[:, 0] = np.broadcast_to(edge, src.shape).ravel()
+        half = na//2; fs = [[(i*na + j, i*na + j), (i*na + (j + 1) % na, i*na + (j + 1) % na), ((i + 1)*na + (j + 1) % na, (i + 1)*na + (j + 1) % na), ((i + 1)*na + j, (i + 1)*na + j)] for i in range(nr - 1) for j in range(na) if j != half - 1 or gap[i] < .02]
+        add("veil", Q, fs, uvv, sw, None, mk2)
     pos = np.concatenate(verts["pos"]); g0 = P[:13380, 1].min(); z = lambda a: (a - [0, g0, 0])*.1
     # strands follow the head
     A = [z(a) for a, _ in H]; hw = [w*.1 for _, w in H]; rootn = [a.shape for a in A]; buf = []; meta = {"parts": parts, "bones": [[b, BI.get(up(RIG["bones"][b]["parent"])) if RIG["bones"][b]["parent"] else -1, z(joint[RIG["bones"][b]["head"]]).round(5).tolist()] for b in order], "hair": [[int(a.shape[0]), int(a.shape[1]), float(w[0])] for a, w in zip(A, hw)], "eye": z(eye).tolist(), "size": float(sc*.1), "head": z(hc).tolist(), "views": {}}; n = 0
