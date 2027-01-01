@@ -175,7 +175,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
         if toon.get("crop"):  # keep the fringe above the eyebrows, so that they can be seen
             lim = eL[1] + eR_*(toon.get("browy", 1.42) + toon["crop"]); rg = np.random.default_rng(5)
             def crop(a):
-                a = a.copy(); tip, root = a[:, -1], a[:, 0]; fr_ = (tip[:, 2] > hc[2] + .25*sc) & (np.abs(tip[:, 0]) < .95*sc) & (tip[:, 1] < lim); l_ = lim + rg.uniform(-.10, .22, len(a))*eR_; k_2 = np.where(fr_, np.clip((root[:, 1] - l_)/np.maximum(root[:, 1] - tip[:, 1], 1e-6), .38, 1), 1.); return root[:, None] + (a - root[:, None])*k_2[:, None, None]
+                a = a.copy(); tip, root = a[:, -1], a[:, 0]; fr_ = (tip[:, 2] > hc[2] + .25*sc) & (np.abs(tip[:, 0]) < .58*sc) & (tip[:, 1] < lim); l_ = lim + rg.uniform(-.10, .22, len(a))*eR_; k_2 = np.where(fr_, np.clip((root[:, 1] - l_)/np.maximum(root[:, 1] - tip[:, 1], 1e-6), .38, 1), 1.); a = root[:, None] + (a - root[:, None])*k_2[:, None, None]; return a[k_2 > .52]
             H = [(crop(a), w_, h_) for a, w_, h_ in H]
         if hair in ("man", "old"):
             mw = toon.get("stache", 1.)
@@ -252,6 +252,9 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     if solid:
         d2 = np.minimum(np.linalg.norm((P - eL)*[.9, 1, 1], axis=1), np.linalg.norm((P - eR)*[.9, 1, 1], axis=1))/(er*(1 + toon["eye"])*(1 + toon["head"])); mk[:, 1] = (1 - smooth(d2, 1.0, 1.75))*(.55 + .45*(P[:, 1] < eye[1])); mk[13380:, 1] = 0
         cap = P + nb*(.045*sc*smooth(scalp, .2, .8))[:, None]
+    if solid:  # the big cartoon eyeballs must not show through the temples
+        for e_ in (eL, eR):
+            Re = np.ptp(E[np.sign(E[:, 0]) == np.sign(e_[0])][:, 1])/2; d_ = P[:13380] - e_; l_ = np.linalg.norm(d_, axis=1); dr = d_/np.maximum(l_, 1e-6)[:, None]; f_ = (1 - smooth(dr[:, 2], .28, .50))*smooth(dr[:, 0]*np.sign(e_[0]), .35, .60)*(l_ > .45*Re)*(l_ < 1.16*Re); P = P.copy(); P[:13380] += dr*(f_*(1.16*Re - l_))[:, None]
     if solid:  # tuck the skin in where cloth covers it, so that it never shows through
         su_ = np.unique([i[0] for f in sf for i in f]); d1, i1 = cKDTree(shirt[su_]).query(P[:13380]); mv = np.array(sorted(set(moved))); ed_, ei = cKDTree(shirt[mv]).query(P[:13380]); out1 = ((shirt[su_][i1] - P[:13380])*nb[:13380]).sum(1); near_neck = np.isin(mv, neckloop[1])[ei]; cov = np.where(near_neck, smooth(shirt[mv][ei][:, 1] - P[:13380, 1], -.03, .12), smooth(ed_, .22, .55)*(out1 > .02)); P = P.copy(); P[:13380] -= nb[:13380]*((d1 < .7)*cov*(.04 + np.clip(.20 - out1, 0, .45)))[:, None]
         cv_ = in_[in_ < 13380]; lp = np.where(M["lips"][:13380] > .3)[0]; kk = smooth(cKDTree(P[lp]).query(P[cv_])[0]/sc, .06, .30)[:, None]; cc = P[cv_].mean(0); P[cv_] = P[cv_] + (cc - P[cv_])*kk*[.42, .25, .10]
@@ -363,7 +366,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
             if nm == "brow" and toon.get("boost"):  # eyebrows act on their own, bigger than the skin under them
                 sg = np.sign(Q[:, 0]); tb = (np.abs(Q[:, 0]) - abs(eL[0]))/eR_; i_, o_ = 1 - smooth(tb, -.95, .35), smooth(tb, -.1, 1.1)
                 for k, (dx, dy) in {"sad": (.06*i_, .46*i_ - .08*o_), "up": (0*i_, .44 + 0*i_), "down": (-.20*i_, -.44*i_ + .10*o_ - .10), "wide": (0*i_, .16 + 0*i_), "smile": (0*i_, .10 + 0*i_), "sneer": (-.05*i_, -.12*i_), "squint": (0*i_, -.10 + 0*i_)}.items():
-                    v = np.c_[sg*dx, dy, 0*dx]*eR_; v[:, 2] = [proj(a + c, b + d)[0][2] - proj(a, b)[0][2] for a, b, c, d in np.c_[Q[:, :2], v[:, :2]]]; DQ[k] = v
+                    v = np.c_[sg*dx, dy, 0*dx]*eR_; v[:, 2] = np.clip([proj(a + c, b + d)[0][2] - proj(a, b)[0][2] for a, b, c, d in np.c_[Q[:, :2], v[:, :2]]], -.14*eR_, .06*eR_)*(1 - .8*o_); DQ[k] = v
             add(nm, Q, fs, zu, w, DQ)
         if piping:
             Q = np.concatenate([p_[0] for p_ in piping]); w = np.concatenate([p_[2] for p_ in piping]); fs, b_ = [], 0
