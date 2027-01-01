@@ -51,7 +51,7 @@ for b, l in W.items():
 def smooth(x, a, b): t = np.clip((x - a)/(b - a), 0, 1); return t*t*(3 - 2*t)
 def mag(*names): d = sum(np.linalg.norm(target(n), axis=1) for n in names); return np.clip(d/np.percentile(d[d > 0], 92), 0, 1)
 U = "expression/units/caucasian/"
-MORPH = {"open": [("mouth-open", 1)], "blinkL": [("eye-left-closure", 1)], "blinkR": [("eye-right-closure", 1)], "wide": [("eye-left-opened-up", 1), ("eye-right-opened-up", 1)], "sad": [("eyebrows-left-inner-up", 1), ("eyebrows-right-inner-up", 1)], "up": [("eyebrows-left-up", 1), ("eyebrows-right-up", 1)], "down": [("eyebrows-left-down", 1), ("eyebrows-right-down", 1)], "frown": [("mouth-depression", 1)], "smile": [("mouth-corner-puller", 1)], "round": [("mouth-pursing", 1)], "part": [("mouth-part-later", 1)]}
+MORPH = {"open": [("mouth-open", 1)], "blinkL": [("eye-left-closure", 1)], "blinkR": [("eye-right-closure", 1)], "wide": [("eye-left-opened-up", 1), ("eye-right-opened-up", 1)], "sad": [("eyebrows-left-inner-up", 1), ("eyebrows-right-inner-up", 1)], "up": [("eyebrows-left-up", 1), ("eyebrows-right-up", 1)], "down": [("eyebrows-left-down", 1), ("eyebrows-right-down", 1)], "frown": [("mouth-depression", 1)], "smile": [("mouth-corner-puller", 1)], "round": [("mouth-pursing", 1)], "part": [("mouth-part-later", 1)], "squint": [("eye-left-slit", 1), ("eye-right-slit", 1)], "grim": [("mouth-retraction", .7), ("mouth-depression-retraction", .8)], "sneer": [("nose-left-elevation", 1), ("nose-right-elevation", 1), ("mouth-upward-retraction", .7)], "press": [("mouth-compression", 1)]}
 MD = {k: sum(target(U + n)*w for n, w in v) for k, v in MORPH.items()}
 M = {"lips": mag("mouth/mouth-upperlip-volume-incr", "mouth/mouth-lowerlip-volume-incr"), "bag": mag("eyes/l-eye-bag-incr", "eyes/r-eye-bag-incr"), "cheek": mag("cheek/l-cheek-volume-incr", "cheek/r-cheek-volume-incr")}
 def normals(P, tri):
@@ -127,7 +127,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
             p += g; low = 1 - smooth(p[:, 1], ch - .1*sc, eye[1] - .1*sc); hd = smooth(p[:, 1], nk[1], ch + .1*sc); p[:, 0] *= 1 + hd*(T["jaw"]*low + T["skull"]*smooth(p[:, 1], eye[1] - .2*sc, eye[1] + .6*sc))
             f = smooth(p[:, 1], nk[1] - .25*sc, nk[1] + .55*sc); thin = smooth(p[:, 1], nk[1] - .9*sc, nk[1])*(1 - smooth(p[:, 1], ch - .35*sc, ch + .05*sc)); near = np.hypot(p[:, 0], p[:, 2] - nk[2]) < 1.2*sc
             q = nk + (p - nk)*(1 + T["head"]*f)[:, None]; q[:, 0] = np.where(near, q[:, 0]*(1 - .22*thin), q[:, 0]); return q
-        W0 = warp(P); D_ = {k: (warp(P + d) - W0)*T.get("expr", 1.0) for k, d in MD.items()}; E = warp(E); joint = {k: warp(v[None])[0] for k, v in joint.items()}; joint["eye.L____head"], joint["eye.R____head"] = E[E[:, 0] > 0].mean(0), E[E[:, 0] <= 0].mean(0); P = W0; k_ = (1 + T["head"])
+        W0 = warp(P); D_ = {k: (warp(P + d) - W0)*T.get("expr", 1.0) for k, d in MD.items()}; D_ = {k: d*T.get("boost", {}).get(k, 1.) for k, d in D_.items()}; E = warp(E); joint = {k: warp(v[None])[0] for k, v in joint.items()}; joint["eye.L____head"], joint["eye.R____head"] = E[E[:, 0] > 0].mean(0), E[E[:, 0] <= 0].mean(0); P = W0; k_ = (1 + T["head"])
         dd = np.minimum(np.linalg.norm(P - joint["eye.L____head"], axis=1), np.linalg.norm(P - joint["eye.R____head"], axis=1))/(er*k_); wgt = smooth(dd, *T.get("relax", (1.9, 2.6)))*(1 - smooth(dd, 4.2, 5.5))*(1 - smooth(M["lips"], .05, .3))*(P[:, 2] > joint["head____head"][2] + .3*sc)*(1 - smooth(-np.linalg.norm(V_nose(P, noseB_(P, E.mean(0), warp(mouth[None])[0])), axis=1)/sc, -.55, -.35))*T.get("soft", .6); wgt[13380:] = 0
         ea, eb = np.r_[tri[:, 0], tri[:, 1], tri[:, 2]], np.r_[tri[:, 1], tri[:, 2], tri[:, 0]]; cnt = np.maximum(np.bincount(ea, minlength=N), 1)[:, None]
         for _ in range(T.get("passes", 40)): av = np.zeros_like(P); np.add.at(av, ea, P[eb]); P = P + (av/cnt - P)*(wgt*.6)[:, None]
@@ -172,6 +172,11 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
         eR_ = er*(1 + toon["eye"])*(1 + toon["head"]); bt = toon.get("brow", 1.); u = np.linspace(0, 1, 14); tp = np.sqrt(np.clip(np.sin(np.pi*np.clip(u*.96 + .03, 0, 1)), 0, 1))*(1 - .45*u)
         for s_ in (1, -1):
             cx = abs(eL[0]); x = s_*(cx + eR_*(-.95 + 2.05*u)); y = eL[1] + eR_*(toon.get("browy", 1.42) + toon.get("arch", .30)*np.sin(np.pi*np.clip(u*.9 + .08, 0, 1)) + toon.get("tilt", -.10)*(u - .3)); sausage("brow", np.c_[x, y], .085*sc*bt*tp, .035*sc*bt*tp, .02*sc)
+        if toon.get("crop"):  # keep the fringe above the eyebrows, so that they can be seen
+            lim = eL[1] + eR_*(toon.get("browy", 1.42) + toon["crop"]); rg = np.random.default_rng(5)
+            def crop(a):
+                a = a.copy(); tip, root = a[:, -1], a[:, 0]; fr_ = (tip[:, 2] > hc[2] + .25*sc) & (np.abs(tip[:, 0]) < .95*sc) & (tip[:, 1] < lim); l_ = lim + rg.uniform(-.10, .22, len(a))*eR_; k_2 = np.where(fr_, np.clip((root[:, 1] - l_)/np.maximum(root[:, 1] - tip[:, 1], 1e-6), .38, 1), 1.); return root[:, None] + (a - root[:, None])*k_2[:, None, None]
+            H = [(crop(a), w_, h_) for a, w_, h_ in H]
         if hair in ("man", "old"):
             mw = toon.get("stache", 1.)
             for s_ in (1, -1): x = s_*sc*(.015 + .36*u*mw); y = lipN + sc*(.10 - .15*u**2*mw + .22*toon.get("curl", 0)*u**4); sausage("stache", np.c_[x, y], .085*sc*tp*mw, .075*sc*tp, .045*sc)
@@ -354,7 +359,12 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
         for nm, Q, fs in extra_parts: a = grouped.setdefault(nm, [[], []]); b_ = sum(len(x) for x in a[0]); a[0].append(Q); a[1] += [[(i + b_, 0) for i, _ in f] for f in fs]
         skt = cKDTree(P[:13380])
         for nm, (Qs, fs) in grouped.items():
-            Q = np.concatenate(Qs); _, ni = skt.query(Q, k=6); w = np.zeros((len(Q), len(order))); w[:, BI["head"]] = 1; add(nm, Q, fs, zu, w, {k: D_[k][ni].mean(1) for k in D_})
+            Q = np.concatenate(Qs); _, ni = skt.query(Q, k=6); w = np.zeros((len(Q), len(order))); w[:, BI["head"]] = 1; DQ = {k: D_[k][ni].mean(1) for k in D_}
+            if nm == "brow" and toon.get("boost"):  # eyebrows act on their own, bigger than the skin under them
+                sg = np.sign(Q[:, 0]); tb = (np.abs(Q[:, 0]) - abs(eL[0]))/eR_; i_, o_ = 1 - smooth(tb, -.95, .35), smooth(tb, -.1, 1.1)
+                for k, (dx, dy) in {"sad": (.06*i_, .46*i_ - .08*o_), "up": (0*i_, .44 + 0*i_), "down": (-.20*i_, -.44*i_ + .10*o_ - .10), "wide": (0*i_, .16 + 0*i_), "smile": (0*i_, .10 + 0*i_), "sneer": (-.05*i_, -.12*i_), "squint": (0*i_, -.10 + 0*i_)}.items():
+                    v = np.c_[sg*dx, dy, 0*dx]*eR_; v[:, 2] = [proj(a + c, b + d)[0][2] - proj(a, b)[0][2] for a, b, c, d in np.c_[Q[:, :2], v[:, :2]]]; DQ[k] = v
+            add(nm, Q, fs, zu, w, DQ)
         if piping:
             Q = np.concatenate([p_[0] for p_ in piping]); w = np.concatenate([p_[2] for p_ in piping]); fs, b_ = [], 0
             for p_ in piping: fs += [[(i + b_, 0) for i, _ in f] for f in p_[1]]; b_ += len(p_[0])
@@ -408,9 +418,9 @@ OPT = {
 # the chosen cartoon cast: soft film faces with all the small things on them
 BAG = [("eyes/?-eye-bag-decr", 1.), ("eyes/?-eye-bag-in", .6)]
 bags = lambda k=1.: [x for n, w in BAG for x in both(n, w*k)]
-OPT["hero/aarav"] = lambda: build("hero/aarav", "m", {"child": 1.}, body=AVG, extra=LIP + bags() + both("cheek/?-cheek-volume-incr", .7) + [("head/head-round", .5), ("chin/chin-height-decr", .6)], hair="boy", toon=dict(sculpt=1, soft=1., relax=(1.80, 2.25), passes=70, head=.64, eye=.56, apart=.36, open=.75, nose=-.45, mouth=-.22, jaw=-.10, skull=.04, brow=.8, browy=1.18, arch=.34, tilt=-.30, locks=dict(len=.50, lift=.42)))
-OPT["hero/maa"] = lambda: build("hero/maa", "f", {"young": .9, "old": .1}, body=THIN, extra=LIP + bags(.5) + both("cheek/?-cheek-volume-decr", .9) + both("cheek/?-cheek-bones-incr", .7) + [("head/head-oval", .5)], hair="long", cloth="blouse", toon=dict(sculpt=1, soft=1., wet=1, relax=(1.55, 2.1), passes=60, head=.50, eye=.50, apart=.33, open=.9, nose=-.30, mouth=.12, jaw=-.20, skull=.05, brow=.45, browy=1.30, tilt=-.45))
-OPT["hero/papa"] = lambda: build("hero/papa", "m", {"young": .70, "old": .30}, body=AVG, extra=LIP + bags(.3) + [("head/head-square", .35), ("chin/chin-width-incr", .4), ("chin/chin-height-decr", .4)], hair="man", cloth="shirt", toon=dict(sculpt=1, soft=1., glasses=1, gumline=.42, gumup=.42, relax=(1.62, 2.1), passes=70, head=.46, eye=.36, apart=.24, open=.6, nose=.18, mouth=-.06, jaw=.10, skull=.0, brow=1.1, browy=1.55, tilt=-.20, stache=.95))
+OPT["hero/aarav"] = lambda: build("hero/aarav", "m", {"child": 1.}, body=AVG, extra=LIP + bags() + both("cheek/?-cheek-volume-incr", .7) + [("head/head-round", .5), ("chin/chin-height-decr", .6)], hair="boy", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=1.6), crop=.66, sculpt=1, soft=1., relax=(1.80, 2.25), passes=70, head=.64, eye=.56, apart=.36, open=.75, nose=-.45, mouth=-.22, jaw=-.10, skull=.04, brow=.8, browy=1.04, arch=.30, tilt=-.30, locks=dict(len=.50, lift=.42)))
+OPT["hero/maa"] = lambda: build("hero/maa", "f", {"young": .9, "old": .1}, body=THIN, extra=LIP + bags(.5) + both("cheek/?-cheek-volume-decr", .9) + both("cheek/?-cheek-bones-incr", .7) + [("head/head-oval", .5)], hair="long", cloth="blouse", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=.9), sculpt=1, soft=1., wet=1, relax=(1.55, 2.1), passes=60, head=.50, eye=.50, apart=.33, open=.9, nose=-.30, mouth=.12, jaw=-.20, skull=.05, brow=.45, browy=1.30, tilt=-.45))
+OPT["hero/papa"] = lambda: build("hero/papa", "m", {"young": .70, "old": .30}, body=AVG, extra=LIP + bags(.3) + [("head/head-square", .35), ("chin/chin-width-incr", .4), ("chin/chin-height-decr", .4)], hair="man", cloth="shirt", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=.9), sculpt=1, soft=1., glasses=1, gumline=.42, gumup=.42, relax=(1.62, 2.1), passes=70, head=.46, eye=.36, apart=.24, open=.6, nose=.18, mouth=-.06, jaw=.10, skull=.0, brow=1.1, browy=1.55, tilt=-.20, stache=.95))
 CAST |= OPT
 REAL = "--real" in sys.argv; sys.argv = [a for a in sys.argv if a != "--real"]  # look B: true proportions, every fine detail
 if REAL: build_ = build; build = lambda *a, **k: build_(*a, **{**k, "toon": None})

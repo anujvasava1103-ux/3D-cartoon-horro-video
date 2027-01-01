@@ -11,3 +11,15 @@ export const SETS = {
   // the chosen cartoon cast
   K: { dir: 'hero', aarav: { hard: 1, skin: '#b08466', cloth: '#d0872a', pattern: 'plain', pant: '#e8e0cf', trim: '#7d1f1c', trimCloth: '#8c2a22', iris: .86, tired: .15, eye: '#f0ebe2', lip: '#a4584a', lipMix: .45, hairLit: '#33201a' }, papa: { hard: 1, skin: '#94694f', cloth: '#5e7d93', pattern: 'check', trim: '#3c5363', iris: .9, tired: .55, eye: '#e6dfd4', lip: '#7c4638', lipMix: .35, hairLit: '#241815' }, maa: { hard: 1, eye: '#eaf4f4', pin: 1, pupil: .03, veil: '#d3d8d6', cloth: '#7e1a22', pant: '#7e1a22', trim: '#c89a3c', hairLit: '#0d0c10' } },
 };
+
+// feelings, as mixes of the face movements in human.py
+export const EXPR = {
+  calm: {},
+  dar: { wide: 1, sad: 1, up: .25, grim: .40, frown: .55, open: .20 }, // fear
+  cheekh: { wide: 1.1, sad: .8, up: .5, open: 1, grim: .25 }, // scream
+  hairani: { up: 1, wide: 1, open: .5, round: .5 }, // surprise
+  rona: { sad: 1.15, squint: .55, frown: .62, grim: .12, open: .14 }, // crying
+  khushi: { smile: 1, up: .35, squint: .30, open: .16 }, // joy
+  gussa: { down: 1, squint: .4, sneer: .35, frown: .55 }, // anger
+  shak: { down: .5, squint: .55, press: .5, look: [.25, 0] }, // doubt
+};
