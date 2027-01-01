@@ -78,7 +78,10 @@ def strands(P, tri, hp, sc, spec, name):
     for s in spec: out.append(grow(*scatter(s["mask"], s["n"]), s["comb"], s["len"]*sc, s["seg"], s["lift"], s["grav"], s["w"]*sc, s.get("clump", .35)))
     return out
 
-def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averageweight", extra=(), height=None, hair="boy", cloth="kurta", prop=.5):
+def noseB_(P, eye, mouth): k = (np.abs(P[:13380, 0]) < .2) & (P[:13380, 1] < eye[1]) & (P[:13380, 1] > mouth[1]); i = np.where(k)[0]; return i[P[i, 2].argmax()]
+V_nose = lambda P, i: P - P[i]
+def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averageweight", extra=(), height=None, hair="boy", cloth="kurta", prop=.5, toon=None):
+    if toon: extra = list(extra) + [(U + f"eye-{s}-opened-up", toon["open"]) for s in ("left", "right")]
     P = V.copy(); sex = {"m": "male", "f": "female"}[gender]
     for age, w in ages.items():
         for r, rw in zip(("caucasian", "african", "asian"), race): P += target(f"macrodetails/{r}-{sex}-{age}")*w*rw
@@ -99,6 +102,23 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     brow[13380:] = 0; mouth = P[M["lips"] > .6].mean(0); lipT = P[M["lips"] > .6][:, 1].max(); noseB = P[:13380][np.abs(P[:13380, 0]) < .1][:, 2].argmax()
     mus = smooth(P[:, 1], lipT - .02*sc, lipT + .05*sc)*(1 - smooth(P[:, 1], lipT + .12*sc, lipT + .18*sc))*(1 - smooth(np.abs(P[:, 0])/sc, .30, .44))*(P[:, 2] > mouth[2] - .35*sc)*(1 - smooth(M["lips"], .25, .5)); mus[13380:] = 0
     stub = smooth(-(P[:, 1] - lipT)/sc, -.25, .05)*(P[:, 1] > joint["jaw____tail"][1] - .5*sc)*(aa < 1.4)*(1 - smooth(M["lips"], .2, .5)); stub[13380:] = 0
+    rows, es, evt, ef = EYE; vi = rows[:, :3].astype(int); b = rows[:, 3:6]; o = rows[:, 6:9]; s = np.array([abs(P[es[k][0]][k] - P[es[k][1]][k])/es[k][2] for k in range(3)]); E = (P[vi]*b[:, :, None]).sum(1) + o*s; D_ = MD
+    if toon:  # cartoon proportions: one smooth warp moves skin, eyes, bones and expressions together
+        T, nk, er = toon, joint["neck02____head"].copy(), np.ptp(E[E[:, 0] > 0][:, 1])/2; cL, cR = E[E[:, 0] > 0].mean(0), E[E[:, 0] <= 0].mean(0); chin = P[:13380][(np.abs(P[:13380, 0]) < .15) & (P[:13380, 1] < mouth[1]) & (P[:13380, 2] > mouth[2] - .35*sc)][:, 1]; ch = max(chin[chin > mouth[1] - .9*sc].min(), mouth[1] - .8*sc); nose = P[:13380][noseB_(P, eye, mouth)]
+        def warp(p):
+            p = p.copy()
+            def ball(c, r0, r1, k, ax=(1, 1, 1)): d = np.linalg.norm(p - c, axis=1); f = 1 - smooth(d, r0, r1); return (p - c)*(f*k)[:, None]*np.array(ax)
+            p += ball(nose, .10*sc, .42*sc, T["nose"]); p += ball(mouth, .25*sc, .75*sc, T["mouth"], (.55, 1.5, .4))
+            sh = np.array([T["apart"]*er, .10*er, .06*er]); g = np.zeros_like(p)
+            for c, sd in ((cL, 1), (cR, -1)): d = np.linalg.norm((p - c)*[1, 1, .8], axis=1); f = (1 - smooth(d, 1.02*er, 3.5*er))*smooth(p[:, 0]*sd, -.15*er, .95*er); g += ((p - c)*T["eye"] + sh*[sd, 1, 1])*f[:, None]
+            p += g; low = 1 - smooth(p[:, 1], ch - .1*sc, eye[1] - .1*sc); hd = smooth(p[:, 1], nk[1], ch + .1*sc); p[:, 0] *= 1 + hd*(T["jaw"]*low + T["skull"]*smooth(p[:, 1], eye[1] - .2*sc, eye[1] + .6*sc))
+            f = smooth(p[:, 1], nk[1] - .25*sc, nk[1] + .55*sc); thin = smooth(p[:, 1], nk[1] - .9*sc, nk[1])*(1 - smooth(p[:, 1], ch - .35*sc, ch + .05*sc)); near = np.hypot(p[:, 0], p[:, 2] - nk[2]) < 1.2*sc
+            q = nk + (p - nk)*(1 + T["head"]*f)[:, None]; q[:, 0] = np.where(near, q[:, 0]*(1 - .22*thin), q[:, 0]); return q
+        W0 = warp(P); D_ = {k: (warp(P + d) - W0)*T.get("expr", 1.0) for k, d in MD.items()}; E = warp(E); joint = {k: warp(v[None])[0] for k, v in joint.items()}; joint["eye.L____head"], joint["eye.R____head"] = E[E[:, 0] > 0].mean(0), E[E[:, 0] <= 0].mean(0); P = W0; k_ = (1 + T["head"])
+        dd = np.minimum(np.linalg.norm(P - joint["eye.L____head"], axis=1), np.linalg.norm(P - joint["eye.R____head"], axis=1))/(er*k_); wgt = smooth(dd, 1.9, 2.6)*(1 - smooth(dd, 4.2, 5.5))*(1 - smooth(M["lips"], .05, .3))*(P[:, 2] > joint["head____head"][2] + .3*sc)*(1 - smooth(-np.linalg.norm(V_nose(P, noseB_(P, E.mean(0), warp(mouth[None])[0])), axis=1)/sc, -.55, -.35))*T.get("soft", .6); wgt[13380:] = 0
+        ea, eb = np.r_[tri[:, 0], tri[:, 1], tri[:, 2]], np.r_[tri[:, 1], tri[:, 2], tri[:, 0]]; cnt = np.maximum(np.bincount(ea, minlength=N), 1)[:, None]
+        for _ in range(40): av = np.zeros_like(P); np.add.at(av, ea, P[eb]); P = P + (av/cnt - P)*(wgt*.6)[:, None]
+        eL, eR = joint["eye.L____head"], joint["eye.R____head"]; eye = (eL + eR)/2; top = P[:13380, 1].max(); sc = (top - eye[1])/1.12; hc = np.array([0, eye[1] + .28*sc, joint["head____head"][2] + .15*sc])
     def tang(v, p):
         r = p - hc; r = r/np.linalg.norm(r, axis=1, keepdims=True); v = v - r*(v*r).sum(1, keepdims=True); return v/np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
     side = lambda p: np.where(p[:, 0] > 0, 1., -1.)
@@ -110,6 +130,8 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     def down(p, n): return np.c_[side(p)*.45, -1. + 0*p[:, 1], .12 + 0*p[:, 0]]
     spec = {"boy": [dict(mask=scalp, n=9000, comb=boy, len=.62, seg=7, lift=.55, grav=.35, w=.0125, clump=.5)], "man": [dict(mask=scalp, n=8500, comb=back, len=.60, seg=6, lift=.10, grav=.16, w=.012, clump=.35)], "long": [dict(mask=scalp, n=9000, comb=part, len=4.6, seg=18, lift=.05, grav=2.6, w=.015, clump=.55)], "old": [dict(mask=scalp*smooth(aa, .7, 1.2), n=4200, comb=back, len=.35, seg=5, lift=.3, grav=.2, w=.011)]}[hair]
     spec.append(dict(mask=brow, n=430 if gender == "m" else 380, comb=browc, len=.070, seg=3, lift=.12, grav=0., w=.0060, clump=.1))
+    if toon:  # thick painted locks instead of fine strands
+        for q_, k_ in zip(spec, (.30, 1.25)): q_["n"] = int(q_["n"]*k_); q_["w"] *= 2.7 if q_ is spec[0] else 1.7; q_["clump"] = .78 if q_ is spec[0] else .1; q_["len"] *= 1.05
     if hair in ("man", "old"): spec.append(dict(mask=mus, n=1300, comb=down, len=.075, seg=3, lift=.15, grav=.35, w=.0065, clump=.15))
     H = strands(P, tri, hc, sc, spec, name)
     # clothes: the offset hull, loosened, smoothed, with gathered folds
@@ -138,10 +160,9 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     mk = np.c_[M["lips"], np.clip(M["bag"], 0, 1), np.maximum(scalp, 0), np.clip(stub*.8 if gender == "m" and hair != "boy" else brow*.0, 0, 1)]; cheek = M["cheek"]
     cover = np.zeros(N, bool)  # body parts under cloth are dropped
     used = np.unique([i[0] for f in sf for i in f]); tr = cKDTree(P[used]); dd, _ = tr.query(P[:13380]); cover[:13380] = dd < .30; under = lambda f: all(cover[i[0]] for i in f) and np.mean([P[i[0]][1] for i in f]) < neck[1] - .5
-    add("skin", P, [f for f in BODY if not under(f)], VT, WM, MD, mk)
-    rows, es, evt, ef = EYE; vi = rows[:, :3].astype(int); b = rows[:, 3:6]; o = rows[:, 6:9]; s = np.array([abs(P[es[k][0]][k] - P[es[k][1]][k])/es[k][2] for k in range(3)]); E = (P[vi]*b[:, :, None]).sum(1) + o*s
+    add("skin", P, [f for f in BODY if not under(f)], VT, WM, D_, mk)
     ew = np.zeros((len(E), len(order))); ew[E[:, 0] > 0, BI["eye.L"]] = 1; ew[E[:, 0] <= 0, BI["eye.R"]] = 1; add("eyes", E, ef, evt, ew)
-    add("lash", P, group("eyelashes"), VT, WM, MD); add("teeth", P, group("teeth"), VT, WM, MD); add("tongue", P, group("tongue"), VT, WM, MD); add("shirt", shirt, sf, VT, WM); tail, tf = garment(SKIRT, lambda Q: (Q[:, 1] < hip + .9) & (Q[:, 1] > hip - (3.4 if cloth == "kurta" else 1.5)), .22, 2, .05); add("tail", tail, tf if cloth != "blouse" else kf[:1], VT, WM); add("pant", skirt if cloth == "blouse" else pant, kf if cloth == "blouse" else pf, VT, WM)
+    add("lash", P, group("eyelashes"), VT, WM, D_); add("teeth", P, group("teeth"), VT, WM, D_); add("tongue", P, group("tongue"), VT, WM, D_); add("shirt", shirt, sf, VT, WM); tail, tf = garment(SKIRT, lambda Q: (Q[:, 1] < hip + .9) & (Q[:, 1] > hip - (3.4 if cloth == "kurta" else 1.5)), .22, 2, .05); add("tail", tail, tf if cloth != "blouse" else kf[:1], VT, WM); add("pant", skirt if cloth == "blouse" else pant, kf if cloth == "blouse" else pf, VT, WM)
     if cloth == "blouse":  # the end of the saree, drawn over the head and hanging like a shroud
         nr, na = 70, 96; A0 = np.linspace(-np.pi, np.pi, na, endpoint=False) + np.pi/na; ys = np.concatenate([top + .20 - .42*np.linspace(0, 1, 10)**2, np.linspace(top - .32, hip - 3.2, nr - 10)]); ax = np.array([0, hc[2] - .15*sc]); pts = np.concatenate([P[:13380], H[0][0][:, ::3].reshape(-1, 3)]); pts = pts[np.abs(pts[:, 0]) < ux*.62]
         pa = np.arctan2(pts[:, 0] - ax[0], pts[:, 2] - ax[1]); pr = np.hypot(pts[:, 0] - ax[0], pts[:, 2] - ax[1]); Rr = np.zeros((nr, na)); ai = ((pa + np.pi)/(2*np.pi)*na).astype(int) % na
@@ -168,9 +189,9 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
     open(f"{OUT}/{name}.bin", "wb").write(b"".join(buf)); json.dump(meta, open(f"{OUT}/{name}.json", "w")); print(name, "height %.2f m" % (z(P[:13380])[:, 1].max()), "verts", len(pos), "%.1f MB" % (n/1e6), {k: v[1]//3 for k, v in parts.items()})
 both = lambda n, w: [(f"{n.replace('?', s)}", w) for s in "lr"]
 CAST = {
- "aarav": lambda: build("aarav", "m", {"child": .92, "young": .08}, body="averagemuscle-minweight", extra=both("eyes/?-eye-scale-incr", .35) + both("eyes/?-eye-bag-incr", .45) + both("cheek/?-cheek-volume-decr", .35), hair="boy"),
- "maa": lambda: build("maa", "f", {"young": .88, "old": .12}, body="averagemuscle-minweight", extra=both("eyes/?-eye-bag-incr", .5) + both("cheek/?-cheek-bones-incr", .4) + both("cheek/?-cheek-volume-decr", .45), hair="long", cloth="blouse"),
- "papa": lambda: build("papa", "m", {"young": .74, "old": .26}, extra=both("eyes/?-eye-bag-incr", .8) + both("cheek/?-cheek-volume-decr", .4), hair="man", cloth="shirt"),
+ "aarav": lambda: build("aarav", "m", {"child": .92, "young": .08}, body="averagemuscle-minweight", extra=both("cheek/?-cheek-volume-incr", .55), hair="boy", toon=dict(soft=1.,head=.52, eye=.52, apart=.40, open=.9, nose=-.25, mouth=-.22, jaw=-.05, skull=.05)),
+ "maa": lambda: build("maa", "f", {"young": .88, "old": .12}, body="averagemuscle-minweight", extra=both("eyes/?-eye-bag-incr", .5) + both("cheek/?-cheek-bones-incr", .4) + both("cheek/?-cheek-volume-decr", .45), hair="long", cloth="blouse", toon=dict(head=.36, eye=.46, apart=.34, open=.7, nose=-.2, mouth=-.08, jaw=-.20, skull=.04)),
+ "papa": lambda: build("papa", "m", {"young": .74, "old": .26}, extra=both("eyes/?-eye-bag-incr", .8) + both("cheek/?-cheek-volume-decr", .4), hair="man", cloth="shirt", toon=dict(head=.34, eye=.32, apart=.22, open=.35, nose=.25, mouth=.0, jaw=.10, skull=-.02)),
 }
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
