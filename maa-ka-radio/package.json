@@ -13,6 +13,7 @@
     "@fontsource/mukta": "^6.0.0",
     "@fontsource/poppins": "^6.0.0",
     "@fontsource/rozha-one": "^6.0.0",
+    "@fontsource/tillana": "^6.0.0",
     "@fontsource/yatra-one": "^6.0.0",
     "esbuild": "^0.28.2",
     "three": "^0.188.0"
