@@ -154,6 +154,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
         for q_, k_ in zip(spec, (.30, 1.25)): q_["n"] = int(q_["n"]*k_); q_["w"] *= 2.7 if q_ is spec[0] else 1.7; q_["clump"] = .78 if q_ is spec[0] else .1; q_["len"] *= 1.05
     if hair in ("man", "old"): spec.append(dict(mask=mus, n=1300, comb=down, len=.075, seg=3, lift=.15, grav=.35, w=.0065, clump=.15))
     extra_parts = []
+    if toon and toon.get("bald"): yy_ = (P[:, 1] - hc[1])/sc; print("scalp height", np.percentile(yy_[scalp > .5], [0, 25, 50, 75, 100]).round(2)); scalp = scalp*(1 - smooth(yy_, .45, .62))
     if toon and toon.get("sculpt"):
         L_ = {"boy": dict(n=620, len=.66, seg=9, lift=.36, grav=.32, w=.105), "man": dict(n=620, len=.50, seg=8, lift=.16, grav=.10, w=.095), "long": dict(n=420, len=4.4, seg=20, lift=.05, grav=2.6, w=.115), "old": dict(n=90, len=.35, seg=6, lift=.3, grav=.2, w=.1)}[hair] | toon.get("locks", {}); H = []
         for s_ in strands(P, tri, hc, sc, [dict(mask=scalp, comb=toon.get("comb") and {"up": lambda p, n: tang(np.c_[(p[:, 0]/sc)*.8, 1.0 + 0*p[:, 1], -.35 + 0*p[:, 0]], p) + np.array([0, .8, -.1]), "bun": lambda p, n: tang(np.c_[-.2*p[:, 0]/sc, .25 + 0*p[:, 1], -1. + 0*p[:, 0]], p), "fall": down2}[toon["comb"]] or spec[0]["comb"], clump=0., **L_)], name): H.append((s_[0], s_[1], 1))
@@ -177,6 +178,8 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
             def crop(a):
                 a = a.copy(); tip, root = a[:, -1], a[:, 0]; fr_ = (tip[:, 2] > hc[2] + .25*sc) & (np.abs(tip[:, 0]) < .58*sc) & (tip[:, 1] < lim); l_ = lim + rg.uniform(-.10, .22, len(a))*eR_; k_2 = np.where(fr_, np.clip((root[:, 1] - l_)/np.maximum(root[:, 1] - tip[:, 1], 1e-6), .38, 1), 1.); a = root[:, None] + (a - root[:, None])*k_2[:, None, None]; return a[k_2 > .52]
             H = [(crop(a), w_, h_) for a, w_, h_ in H]
+        if toon.get("tidy"):  # nothing hangs over the face
+            H = [(a[~(((a[:, :, 2] > hc[2] + .35*sc) & (np.abs(a[:, :, 0]) < toon["tidy"]*sc) & (a[:, :, 1] < eL[1] + 1.6*eR_)).any(1))], w_, h_) for a, w_, h_ in H]
         if hair in ("man", "old"):
             mw = toon.get("stache", 1.)
             for s_ in (1, -1): x = s_*sc*(.015 + .36*u*mw); y = lipN + sc*(.10 - .15*u**2*mw + .22*toon.get("curl", 0)*u**4); sausage("stache", np.c_[x, y], .085*sc*tp*mw, .075*sc*tp, .045*sc)
@@ -336,7 +339,7 @@ def build(name, gender, ages, race=(.34, .22, .44), body="averagemuscle-averagew
             for i in range(9):
                 for j in range(9): a, n_ = ps(px + (i/8 - .5)*.95, py - j/8*1.05); pk.append(a + n_*(.05 if 0 < i < 8 and j < 8 else .0) + n_*(.03 if j == 0 else 0))
             pfs = [[(i*9 + j, 0), (i*9 + j + 1, 0), ((i + 1)*9 + j + 1, 0), ((i + 1)*9 + j, 0)] for i in range(8) for j in range(8)]; items.append(("collar", np.array(pk), pfs)); a, n_ = ps(px + .22, py + .05); b_, n2 = ps(px + .22, py - .4); items.append(("thread", *tube([a + n_*.06 + [0, .26, 0], a + n_*.07, b_ + n2*.05], .05))); items.append(("silver", *tube([a + n_*.14 + [0, .22, 0], a + n_*.14, a + n_*.13 - [0, .25, 0]], .022)))
-        if name.endswith("maa"):
+        if name.endswith(("maa", "sudha")):
             q_, n_ = pf(0, eye[1] + .44*sc); faceb.append(("red", *blob(q_, .075*sc, n_, .18, 20)))
             tipN = P[noseB_(P, eye, mouth)]; q_, n_ = pf(-.155*sc, tipN[1] + .02*sc); rg = [q_ + n_*.012*sc + .068*sc*(np.cos(a)*np.array([-.35, 0, .94]) + np.sin(a)*np.array([0, 1., 0])) + np.array([0, -.03*sc, .0]) for a in np.linspace(.6, 5.7, 26)]; faceb.append(("gold", *tube(rg, .009*sc)))
             for s_ in (1, -1):
@@ -424,6 +427,10 @@ bags = lambda k=1.: [x for n, w in BAG for x in both(n, w*k)]
 OPT["hero/aarav"] = lambda: build("hero/aarav", "m", {"child": 1.}, body=AVG, extra=LIP + bags() + both("cheek/?-cheek-volume-incr", .7) + [("head/head-round", .5), ("chin/chin-height-decr", .6)], hair="boy", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=1.6), crop=.66, sculpt=1, soft=1., relax=(1.80, 2.25), passes=70, head=.64, eye=.56, apart=.36, open=.75, nose=-.45, mouth=-.22, jaw=-.10, skull=.04, brow=.8, browy=1.04, arch=.30, tilt=-.30, locks=dict(len=.50, lift=.42)))
 OPT["hero/maa"] = lambda: build("hero/maa", "f", {"young": .9, "old": .1}, body=THIN, extra=LIP + bags(.5) + both("cheek/?-cheek-volume-decr", .9) + both("cheek/?-cheek-bones-incr", .7) + [("head/head-oval", .5)], hair="long", cloth="blouse", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=.9), sculpt=1, soft=1., wet=1, relax=(1.55, 2.1), passes=60, head=.50, eye=.50, apart=.33, open=.9, nose=-.30, mouth=.12, jaw=-.20, skull=.05, brow=.45, browy=1.30, tilt=-.45))
 OPT["hero/papa"] = lambda: build("hero/papa", "m", {"young": .70, "old": .30}, body=AVG, extra=LIP + bags(.3) + [("head/head-square", .35), ("chin/chin-width-incr", .4), ("chin/chin-height-decr", .4)], hair="man", cloth="shirt", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=.9), sculpt=1, soft=1., glasses=1, gumline=.42, gumup=.42, relax=(1.62, 2.1), passes=70, head=.46, eye=.36, apart=.24, open=.6, nose=.18, mouth=-.06, jaw=.10, skull=.0, brow=1.1, browy=1.55, tilt=-.20, stache=.95))
+# Maa as she was: the same face, dry and tidy hair
+OPT["hero/sudha"] = lambda: build("hero/sudha", "f", {"young": .9, "old": .1}, body=THIN, extra=LIP + bags(.5) + both("cheek/?-cheek-volume-decr", .9) + both("cheek/?-cheek-bones-incr", .7) + [("head/head-oval", .5)], hair="long", cloth="blouse", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=.9), sculpt=1, soft=1., tidy=.62, relax=(1.55, 2.1), passes=60, head=.50, eye=.50, apart=.33, open=.9, nose=-.30, mouth=.12, jaw=-.20, skull=.05, brow=.45, browy=1.30, tilt=-.45))
+# the radio repairman: round and bald, white tufts at the sides, curled moustache
+OPT["hero/kaka"] = lambda: build("hero/kaka", "m", {"young": .25, "old": .75}, body=FAT, extra=LIP + both("cheek/?-cheek-volume-incr", .5) + [("head/head-round", .6), ("chin/chin-height-decr", .5)], hair="old", cloth="shirt", toon=dict(boost=dict(sad=2.0, up=1.7, down=1.9, frown=1.5, smile=1.35, sneer=1.5, grim=1.2, squint=.9), sculpt=1, soft=1., bald=1, glasses=1, gumline=.42, gumup=.42, relax=(1.62, 2.1), passes=70, head=.48, eye=.30, apart=.20, open=.55, nose=.55, mouth=-.04, jaw=.16, skull=.0, brow=1.5, browy=1.5, tilt=-.15, stache=1.25, curl=1, locks=dict(n=420, len=.40, seg=8, lift=.34, grav=.14, w=.10)))
 CAST |= OPT
 REAL = "--real" in sys.argv; sys.argv = [a for a in sys.argv if a != "--real"]  # look B: true proportions, every fine detail
 if REAL: build_ = build; build = lambda *a, **k: build_(*a, **{**k, "toon": None})

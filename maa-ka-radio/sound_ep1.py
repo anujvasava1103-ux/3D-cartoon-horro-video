@@ -1,17 +1,5 @@
-"""Episode 1 soundtrack. sound_ep1.py VOICES_DIR OUT_WAV   (voices from cut_ep1.py; effects are CC0, ../haaziri/sfx/SOURCES.md)"""
-import sys, os, re, json
-V, OUT = sys.argv[1:3]; ME = os.path.dirname(os.path.abspath(__file__)); sys.argv = [sys.argv[0], V, OUT, os.devnull]; sys.path.insert(0, ME + "/../haaziri")
-from mixkit import *; import mixkit
-D = open(ME + "/src/ep1k.data.js").read(); CAPS = json.loads(re.search(r"caps = (\[.*?\]);\n", D)[1]); AT = {n: c[0] + .05 for n, c in zip(["e1_%02d" % i for i in range(1, 11)] + ["again"], CAPS)}
-voice = lambda n: sf.read(f"{V}/{n}.wav")[0]; hiss = np.zeros(N)
-def wow(a, k=.0022): i = np.arange(len(a)); return np.interp(i + k*SR*(np.sin(i/SR*2*np.pi*.9) + .25*np.sin(i/SR*2*np.pi*5.3))/5, i, a)
-def aired(n, t, g, lo, hi, drive, dry, rev, k=.0022):  # a voice coming through an old radio; `dry` lets the real voice through
-    a = voice(n); w = wow(filt(a, lo, hi), k); w = np.tanh(w*drive)/np.tanh(drive)*.9 + .35*filt(np.maximum(0, w)**2, 900, hi); w *= np.sqrt((a**2).mean()/(w**2).mean()); y = (1 - dry)*w + dry*a; put(y, t, g, rev)
-    i, m = int((t - .25)*SR), int((len(a)/SR + .6)*SR); e = np.hanning(m)**.25; hiss[i:i + m] += filt(rng.standard_normal(m), lo*2, hi)*e*.010*(1 - dry)
-def crackle(t0, t1, g): n = int((t1 - t0)*SR); x = np.zeros(n); k = rng.integers(0, n - 400, int((t1 - t0)*16)); x[k] = rng.standard_normal(len(k))*rng.random(len(k))**2; i = int(t0*SR); hiss[i:i + n] += filt(np.convolve(x, np.exp(-np.arange(300)/28), "same"), 500, 6000)*g
-def tuning(t0, d, f0, f1, g):  # a station drifting past
-    n = int(d*SR); u = np.arange(n)/n; f = f0 + (f1 - f0)*u + 160*np.sin(u*19); x = np.sin(2*np.pi*np.cumsum(f)/SR)*np.hanning(n)*.25 + filt(rng.standard_normal(n), 500, 3800)*.35*np.hanning(n)**.5; x *= g; i = int(t0*SR); fx[i:i + n] += x[:, None]; fxw[i:i + n] += x[:, None]*.25
-def hum(t0, t1, g): n = int((t1 - t0)*SR); q = np.arange(n)/SR; x = (np.sin(2*np.pi*100*q) + .4*np.sin(2*np.pi*200*q) + .2*np.sin(2*np.pi*300*q))*np.minimum(1, np.minimum(q/.3, (t1 - t0 - q)/.05))*g; i = int(t0*SR); fx[i:i + n] += x[:, None]
+"""Episode 1 soundtrack. sound_ep1.py VOICES_DIR OUT_WAV   (voices from cut.py; effects are CC0, ../haaziri/sfx/SOURCES.md)"""
+from radio_mix import *
 # ---- voices
 aired("e1_01", AT["e1_01"], 1.35, 260, 4200, 2.2, .18, .30); put(voice("e1_02"), AT["e1_02"], 1.30, .06); aired("e1_03", AT["e1_03"], 1.30, 320, 3600, 3.0, .08, .10); aired("e1_04", AT["e1_04"], 1.35, 200, 5200, 1.6, .50, .34)
 put(voice("e1_05"), AT["e1_05"], 1.30, .08); aired("e1_06", AT["e1_06"], 1.55, 120, 8000, 1.2, .82, .16, .0008); put(voice("e1_07"), AT["e1_07"], 1.60, .07); put(voice("e1_08"), AT["e1_08"], 1.35, .22); put(voice("e1_09"), AT["e1_09"], 1.35, .05); put(voice("e1_10"), AT["e1_10"], 1.35, .07); aired("again", AT["again"], 1.5, 380, 3200, 3.6, .0, .5, .006)
@@ -41,6 +29,4 @@ bed("cello_D", 38.4, 48.0, .11, [(38.4, 0), (39.4, .8), (44, .8), (46.5, 1.1), (
 for n, g, k in (("scream", 1.25, {}), ("scream_high", .8, {}), ("scream", .8, dict(rate=.70))): sfx(n, 53.76, g, .1, d=.86, **k)
 sfx("timp_hit", 53.76, .95, .1, bus=mu, d=.88); sfx("gong", 53.76, .5, .1, bus=mu, d=.86); tuning(53.76, .85, 3000, 500, .25)
 sfx("gong_soft", 55.05, .45, .5, bus=mu); bed("cello_D", 55.0, 60, .18, [(55, 0), (55.6, 1), (59, .8), (60, 0)], **M)
-fx += hiss[:, None]
-mixkit.fx, mixkit.fxw, mixkit.mu = fx, fxw, mu
-mixkit.finish([(0, 1), (33.42, 1), (33.50, .12), (33.86, .12), (33.92, 1), (47.6, 1), (47.95, .35), (48.45, .35), (48.5, 1), (53.52, 1), (53.58, .06), (53.74, .06), (53.76, 1), (54.62, 1), (54.66, 0), (54.98, 0), (55.04, 1), (60, 1)])
+end([(0, 1), (33.42, 1), (33.50, .12), (33.86, .12), (33.92, 1), (47.6, 1), (47.95, .35), (48.45, .35), (48.5, 1), (53.52, 1), (53.58, .06), (53.74, .06), (53.76, 1), (54.62, 1), (54.66, 0), (54.98, 0), (55.04, 1), (60, 1)])
